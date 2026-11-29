@@ -1,8 +1,7 @@
 # Atomion
 
-[![CI](https://github.com/4surix/atomion/actions/workflows/ci.yml/badge.svg)](https://github.com/4surix/atomion/actions/workflows/ci.yml)
+[![CI](https://github.com/4surix/atomion/actions/workflows/ci.yml/badge.svg)](https://github.com/4surix/atomion/actions/workflows/ci.yml) [![GitHub issues](https://img.shields.io/github/issues/4surix/atomion)](https://github.com/4surix/atomion/issues)  
 [![PyPI](https://img.shields.io/pypi/v/atomion)](https://pypi.org/project/atomion/)
-[![GitHub issues](https://img.shields.io/github/issues/4surix/atomion)](https://github.com/4surix/atomion/issues)
 [![Download](https://img.shields.io/pypi/dm/atomion)](https://pypi.org/project/atomion/)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue)](LICENSE)
 ![Version python](https://img.shields.io/pypi/pyversions/atomion)
@@ -10,7 +9,7 @@
 
 ---
 
-[Prochaine version](#prochaine-version--v19) • [Installation](#installation) • [Contribuer](#contribuer) • [Licence](#licence)
+[Prochaines versions](#prochaines-versions) • [Installation](#installation) • [Contribuer](#contribuer) • [Licence](#licence)
 
 ---
 
@@ -112,18 +111,28 @@ params.config(affichage = 'ascii')    # notation calculatrice
 params.config(affichage = 'unicode')  # notation scientifique
 ```
 
-## Prochaine version : v1.9
+## Prochaines versions
+
+[![GitHub issues](https://img.shields.io/github/milestones/progress-percent/4surix/atomion/1)](https://github.com/4surix/atomion/milestone/1)  
 
 - [ ] **Tableau d'avancement** : génération complète (état initial, intermédiaire, final avec $x_{\max}$ et réactif limitant) adaptée à l'affichage console et calculatrice.
 - [ ] **Calculs de grandeurs physiques** : masse molaire ($M$), quantité de matière ($n$), concentration massique, pH (acides/bases forts et faibles, solutions tampons) et énergie nucléaire ($\Delta m \cdot c^2$).
-- [ ] **Physique nucléaire** :
-  - **Fusion (`<<`)** : calcul d'énergie libérée et vérification de stabilité du noyau produit.
-  - **Fission (`>>`)** : implémentation complète avec lois de Soddy et bilan énergétique.
-  - **Radioactivité ($\alpha$, $\beta^+$, $\beta^-$, $\gamma$)** : désintégrations et énergie associée.
 - [ ] **Mode pédagogique & pas-à-pas** : paramètre `etapes=True` pour détailler l'équilibrage des équations et réactions d'oxydo-réduction, accompagné de messages d'erreur explicites en français.
 - [ ] **Acido-basique** : détection automatique du couple acide/base conjugué lorsqu'il n'est pas renseigné.
+
+[![GitHub issues](https://img.shields.io/github/milestones/progress-percent/4surix/atomion/2)](https://github.com/4surix/atomion/milestone/2)  
+
+- [ ] **Respecter la réalité physique** : améliorer les classes `Atome`, `Ion`, `Molecule` pour que leur fonctionnement correspondent à un atome, une molécule ou un ion réel.
 - [ ] **Chimie organique** : nomenclature [IUPAC](https://fr.wikipedia.org/wiki/Nomenclature_de_l%27UICPA) des molécules linéaires simples et affichage des formules semi-développées en ASCII (ex. : `CH3-CH2-CH2-OH` $\rightarrow$ *propan-1-ol*).
 - [ ] **Assistant interactif calculatrice** : menu guidé (`atomion.menu` / `assistant()`) pour utiliser la bibliothèque sans connaître la syntaxe par cœur.
+
+[![GitHub issues](https://img.shields.io/github/milestones/progress-percent/4surix/atomion/3)](https://github.com/4surix/atomion/milestone/3)  
+
+- [ ] **Physique nucléaire** :
+  - **Fusion (`<<`)** : calcul d'énergie libérée et vérification de stabilité du noyau produit.
+  - **Fission (`>>`)** : implémentation complète avec [lois de Soddy](https://fr.wikipedia.org/wiki/Loi_de_Soddy) et bilan énergétique.
+  - **Radioactivité ($\alpha$, $\beta^+$, $\beta^-$, $\gamma$)** : désintégrations et énergie associée.
+- [ ] **Internationalisation (i18n)** : code et documentation en anglais. Traductions françaises disponibles pour l'affichage, la documentation et l'usage utilisateur, mais le code fonctionne indépendamment de leur existence.
 
 ## Installation
 
