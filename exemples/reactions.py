@@ -49,3 +49,9 @@ assert reaction.final() == {
     Molecule('Al2O3'): 0.7
 }
 assert reaction.reactifs_limitants() == [Atome('Al'), Molecule('O2')]
+
+assert reaction.x_max() == 0.35
+tableau = reaction.tableau_avancement()
+assert 'INITIAL' in tableau
+assert 'FINAL' in tableau
+assert 'limitant' in tableau

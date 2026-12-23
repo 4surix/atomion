@@ -530,6 +530,23 @@ class Equation:
         return self
 
 
+def _formater_valeur(valeur: Union[int, float]) -> str:
+    """Formate une quantité pour le tableau d'avancement.
+
+    Args:
+        valeur: Quantité numérique à afficher.
+
+    Returns:
+        Représentation textuelle sans décimale inutile.
+    """
+    if isinstance(valeur, float):
+        arrondi = round(valeur, 3)
+        if arrondi == int(arrondi):
+            return str(int(arrondi))
+        return str(arrondi)
+    return str(valeur)
+
+
 class Reaction:
 
     __slots__ = (
@@ -636,10 +653,277 @@ class Reaction:
 
         return self.intermediaire(quantité_reactif_limitant)
 
+    def x_max(self) -> float:
+        """Calcule l'avancement maximal de la réaction.
+
+        L'avancement maximal est le plus petit rapport
+         quantité de réactif / coefficient
+         parmi les réactifs.
+
+        Returns:
+            Avancement maximal arrondi à 3 décimales.
+        """
+        avancement_max = None
+
+        for coefficient, espece in zip(
+                self.equation.coefficients[0], self.equation.reactifs
+            ):
+            quantite = self.quantites_reactifs[espece] / coefficient
+
+            if avancement_max is None or quantite < avancement_max:
+                avancement_max = quantite
+
+        return round(avancement_max, 3)
+
     def reactifs_limitants(self) -> List[ Union[objets.Atome, objets.Ion, objets.Molecule] ]:
+        """Retourne le ou les réactifs limitants de la réaction.
+
+        Un réactif est limitant lorsque son rapport
+         quantité de réactif / coefficient
+         est égal au plus petit rapport.
+
+        Returns:
+            Liste des réactifs limitants, dans l'ordre de l'équation.
+        """
+        rapports = []
+        rapport_min = None
+
+        for coefficient, espece in zip(
+                self.equation.coefficients[0], self.equation.reactifs
+            ):
+            rapport = self.quantites_reactifs[espece] / coefficient
+            rapports.append((espece, rapport))
+
+            if rapport_min is None or rapport < rapport_min:
+                rapport_min = rapport
 
         return [
             espece
-            for espece, quantité in self.final().items()
-            if not quantité
+            for espece, rapport in rapports
+            if round(rapport, 3) == round(rapport_min, 3)
         ]
+
+    def tableau_avancement(
+            self,
+            x: Optional[Union[int, float]] = None
+        ) -> str:
+        """Génère le tableau d'avancement (ICE table) de la réaction.
+
+        Args:
+            x: Avancement utilisé pour la ligne numérique de l'état intermédiaire.
+             Par défaut, la moitié de l'avancement maximal.
+
+        Returns:
+            Tableau d'avancement formaté pour le profil d'affichage actif.
+        """
+        avancement_max = self.x_max()
+
+        if x is None:
+            avancement = avancement_max / 2
+        else:
+            if not isinstance(x, (int, float)):
+                raise exception.ValeurIncorrecte(
+                    "L'avancement x doit être un nombre."
+                )
+            if x < 0 or x > avancement_max:
+                raise exception.ValeurIncorrecte(
+                    "L'avancement x doit être compris entre 0 et x_max ({}).".format(
+                        avancement_max
+                    )
+                )
+            avancement = x
+
+        reactifs = self.equation.reactifs
+        produits = self.equation.produits
+        especes = reactifs + produits
+        coefficients = (
+            self.equation.coefficients[0] + self.equation.coefficients[1]
+        )
+        nbr_reactifs = len(reactifs)
+
+        profil = utile.affichage
+        indice_initial = profil.indice_initial()
+        indice_max = profil.indice_max()
+
+        noms = [
+            espece.notation_symbole(A=False, Z=False)
+            for espece in especes
+        ]
+
+        quantites_initiales = [
+            'n{}({})'.format(indice_initial, nom)
+            for nom in noms
+        ]
+
+        x_symbole = 'x'
+        x_max_symbole = 'x' + indice_max
+
+        symbolique_initial = [
+            quantites_initiales[i] if i < nbr_reactifs
+            else
+                '0'
+            for i in range(len(especes))
+        ]
+
+        symbolique_intermediaire = [
+            '{} - {}{}'.format(
+                quantites_initiales[i], coefficients[i], x_symbole
+            )
+            if i < nbr_reactifs
+            else 
+                '{}{}'.format(coefficients[i], x_symbole)
+            for i in range(len(especes))
+        ]
+
+        symbolique_final = [
+            '{} - {}{}'.format(
+                quantites_initiales[i], coefficients[i], x_max_symbole
+            )
+            if i < nbr_reactifs
+            else
+                '{}{}'.format(coefficients[i], x_max_symbole)
+            for i in range(len(especes))
+        ]
+
+        valeurs_initiales = self.initial()
+        valeurs_intermediaires = self.intermediaire(avancement)
+        valeurs_finales = self.final()
+
+        numerique_initial = [
+            _formater_valeur(valeurs_initiales[espece])
+            for espece in especes
+        ]
+        numerique_intermediaire = [
+            _formater_valeur(valeurs_intermediaires[espece])
+            for espece in especes
+        ]
+        numerique_final = [
+            _formater_valeur(valeurs_finales[espece])
+            for espece in especes
+        ]
+
+        tokens = [
+            '{} {}'.format(coefficient, nom)
+            for coefficient, nom in zip(coefficients, noms)
+        ]
+
+        largeur_etat = max(
+            len('ETAT'), len('INITIAL'), len('INTER.'), len('FINAL')
+        ) + 2
+        largeur_avancement = max(
+            len('AVANCEMENT'), len('0'), len(x_symbole), len(x_max_symbole)
+        ) + 2
+
+        largeurs_especes = []
+
+        for index in range(len(especes)):
+            contenus = [
+                symbolique_initial[index],
+                symbolique_intermediaire[index],
+                symbolique_final[index],
+                numerique_initial[index],
+                numerique_intermediaire[index],
+                numerique_final[index],
+                tokens[index]
+            ]
+            largeur = 15
+
+            for contenu in contenus:
+                if len(contenu) + 2 > largeur:
+                    largeur = len(contenu) + 2
+
+            if len(tokens[index]) + 3 > largeur:
+                largeur = len(tokens[index]) + 3
+
+            largeurs_especes.append(largeur)
+
+        largeurs = [largeur_etat, largeur_avancement] + largeurs_especes
+
+        total_largeur = 1 + sum(largeurs) + len(largeurs)
+        entete = [' '] * total_largeur
+
+        limite = 1 + largeur_etat + 1 + largeur_avancement
+        entete[limite] = '|'
+        entete[-1] = '|'
+
+        bornes = [limite]
+        for largeur in largeurs_especes:
+            bornes.append(bornes[-1] + 1 + largeur)
+
+        for index in range(len(especes)):
+            depart = bornes[index] + 2
+            if index == nbr_reactifs:
+                depart += 1
+            for decalage, caractere in enumerate(tokens[index]):
+                entete[depart + decalage] = caractere
+
+        for index in range(len(especes) - 1):
+            borne = bornes[index + 1]
+            if index == nbr_reactifs - 1:
+                entete[borne - 1] = '-'
+                entete[borne] = '-'
+                entete[borne + 1] = '>'
+            else:
+                entete[borne] = '+'
+
+        lignes = [
+            ''.join(entete),
+            (
+                '|'
+                + profil.tableau_cellule('ETAT', largeur_etat)
+                + '|'
+                + profil.tableau_cellule('AVANCEMENT', largeur_avancement)
+                + '|'
+                + profil.tableau_cellule(
+                    'QUANTITE MATIERE',
+                    sum(largeurs_especes) + max(len(especes) - 1, 0)
+                )
+                + '|'
+            ),
+            profil.tableau_separateur(largeurs)
+        ]
+
+        etats = (
+            ('INITIAL', '0', symbolique_initial, numerique_initial),
+            ('INTER.', x_symbole, symbolique_intermediaire, numerique_intermediaire),
+            ('FINAL', x_max_symbole, symbolique_final, numerique_final)
+        )
+
+        for libelle, avancement_libelle, symbolique, numerique in etats:
+            lignes.append(
+                profil.tableau_ligne(
+                    [libelle, avancement_libelle] + symbolique,
+                    largeurs
+                )
+            )
+            lignes.append(
+                profil.tableau_ligne(
+                    ['', ''] + numerique,
+                    largeurs
+                )
+            )
+
+        limitants = self.reactifs_limitants()
+        noms_limitants = [
+            espece.notation_symbole(A=False, Z=False)
+            for espece in limitants
+        ]
+
+        libelle_limitant = (
+            'Réactifs limitants' if len(limitants) > 1
+            else
+                'Réactif limitant'
+        )
+
+        lignes.append(
+            profil.sans_accents(
+                '{} : {} ({} = {})'.format(
+                    libelle_limitant,
+                    ', '.join(noms_limitants),
+                    x_max_symbole,
+                    _formater_valeur(avancement_max)
+                )
+            )
+        )
+
+        return '\n'.join(lignes)
