@@ -14,15 +14,9 @@ from .. import couples, exception, objets
 from . import utile
 from .equation import (
     Equation,
-    _formater_etat,
-    _formater_ligne_etape,
-    _largeur_lignes_etapes
+    _afficher_elements_etapes,
+    _formater_etat
 )
-
-
-def _notation_espece_oxydo(espece) -> str:
-    """Retourne la notation d'une espèce pour l'affichage des étapes."""
-    return espece.notation_symbole(A=False, Z=False)
 
 
 def _etat_multiplie(etat, facteur: int):
@@ -85,16 +79,18 @@ def _afficher_etapes_oxydo(
     elements = [
         profil.sans_accents('Couples :'),
         '  1. {} / {}'.format(
-            _notation_espece_oxydo(reactif_1), _notation_espece_oxydo(produit_1)
+            utile.notation_espece(reactif_1),
+            utile.notation_espece(produit_1)
         ),
         '  2. {} / {}'.format(
-            _notation_espece_oxydo(reactif_2), _notation_espece_oxydo(produit_2)
+            utile.notation_espece(reactif_2),
+            utile.notation_espece(produit_2)
         ),
         '',
         profil.sans_accents(
             '{} réagit avec {}'.format(
-                _notation_espece_oxydo(reactif_1),
-                _notation_espece_oxydo(reactif_2)
+                utile.notation_espece(reactif_1),
+                utile.notation_espece(reactif_2)
             )
         ),
         ''
@@ -155,24 +151,7 @@ def _afficher_etapes_oxydo(
     gauche, droite = _formater_etat(etat_resultat)
     elements.append(('  ', gauche, droite))
 
-    lignes_etapes = [
-        element
-        for element in elements
-        if isinstance(element, tuple)
-    ]
-    largeur = _largeur_lignes_etapes(lignes_etapes)
-
-    rendu = []
-    for element in elements:
-        if isinstance(element, tuple):
-            prefixe, gauche, droite = element
-            rendu.append(
-                _formater_ligne_etape(prefixe, gauche, droite, largeur)
-            )
-        else:
-            rendu.append(element)
-
-    print('\n'.join(rendu))
+    _afficher_elements_etapes(elements)
 
 
 class OxydoReduction:
@@ -184,8 +163,8 @@ class OxydoReduction:
             afficher: bool = False
         ):
 
-        reactif_1 = utile.convertie_notation(reactif_1.strip()) if isinstance(reactif_1, str) else reactif_1
-        reactif_2 = utile.convertie_notation(reactif_2.strip()) if isinstance(reactif_2, str) else reactif_2
+        reactif_1 = utile.convertir_espece(reactif_1)
+        reactif_2 = utile.convertir_espece(reactif_2)
 
         produit_1 = couples.get_produit(reactif_1, 'oxydoreduction')[0][1]
         produit_2 = couples.get_produit(reactif_2, 'oxydoreduction')[0][1]
@@ -231,8 +210,8 @@ class OxydoReduction:
                         + " les deux espèces jouent le même rôle"
                         + " (oxydants ou réducteurs)."
                     ).format(
-                        _notation_espece_oxydo(reactif_1),
-                        _notation_espece_oxydo(reactif_2)
+                        utile.notation_espece(reactif_1),
+                        utile.notation_espece(reactif_2)
                     )
                 )
 
@@ -251,8 +230,8 @@ class OxydoReduction:
                         + " les deux espèces jouent le même rôle"
                         + " (oxydants ou réducteurs)."
                     ).format(
-                        _notation_espece_oxydo(reactif_1),
-                        _notation_espece_oxydo(reactif_2)
+                        utile.notation_espece(reactif_1),
+                        utile.notation_espece(reactif_2)
                     )
                 )
 
@@ -271,8 +250,8 @@ class OxydoReduction:
                     "Aucune réaction d'oxydo-réduction possible entre {} et {} :"
                     + " aucun couple oxydant/réducteur n'est formé."
                 ).format(
-                    _notation_espece_oxydo(reactif_1),
-                    _notation_espece_oxydo(reactif_2)
+                    utile.notation_espece(reactif_1),
+                    utile.notation_espece(reactif_2)
                 )
             )
 

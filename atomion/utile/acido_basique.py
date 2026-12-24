@@ -16,15 +16,9 @@ from .. import couples, exception, objets
 from . import utile
 from .equation import (
     Equation,
-    _formater_etat,
-    _formater_ligne_etape,
-    _largeur_lignes_etapes
+    _afficher_elements_etapes,
+    _formater_etat
 )
-
-
-def _notation_espece_acido(espece:Union[objets.Atome, objets.Ion, objets.Molecule]) -> str:
-    """Retourne la notation d'une espèce pour l'affichage des étapes."""
-    return espece.notation_symbole(A=False, Z=False)
 
 
 def _afficher_etapes_acido(
@@ -32,17 +26,18 @@ def _afficher_etapes_acido(
         reactif_2:Union[objets.Atome, objets.Ion, objets.Molecule],
         demi_equation_1:Equation,
         demi_equation_2:Equation,
-        equation:Equation
+        equation:Equation,
+        titre: str = 'Réaction acido-basique'
     ) -> None:
     """Affiche le détail d'une réaction acido-basique."""
     profil = utile.affichage
 
     elements = [
-        profil.sans_accents('Réaction acido-basique'),
+        profil.sans_accents(titre),
         profil.sans_accents(
             '{} réagit avec {}'.format(
-                _notation_espece_acido(reactif_1),
-                _notation_espece_acido(reactif_2)
+                utile.notation_espece(reactif_1),
+                utile.notation_espece(reactif_2)
             )
         ),
         ''
@@ -74,24 +69,57 @@ def _afficher_etapes_acido(
     )
     elements.append(('  ', gauche, droite))
 
-    lignes_etapes = [
-        element
-        for element in elements
-        if isinstance(element, tuple)
-    ]
-    largeur = _largeur_lignes_etapes(lignes_etapes)
+    _afficher_elements_etapes(elements)
 
-    rendu = []
-    for element in elements:
-        if isinstance(element, tuple):
-            prefixe, gauche, droite = element
-            rendu.append(
-                _formater_ligne_etape(prefixe, gauche, droite, largeur)
-            )
-        else:
-            rendu.append(element)
 
-    print('\n'.join(rendu))
+def _acido_construire_scenario(
+        reactif_1:Union[objets.Atome, objets.Ion, objets.Molecule],
+        produit_1:Union[objets.Atome, objets.Ion, objets.Molecule],
+        reactif_2:Union[objets.Atome, objets.Ion, objets.Molecule],
+        produit_2:Union[objets.Atome, objets.Ion, objets.Molecule],
+        role_1:str,
+        afficher:bool = False
+    ):
+    """Construit et équilibre un scénario acido-basique complet."""
+
+    demi_equation_1 = Equation(
+        reactifs=[reactif_1],
+        produits=[produit_1],
+        demi_equation='acide/base'
+    )
+    demi_equation_2 = Equation(
+        reactifs=[reactif_2],
+        produits=[produit_2],
+        demi_equation='acide/base'
+    )
+
+    demi_equation_1.equilibrer(enregistrer=afficher)
+    demi_equation_2.equilibrer(enregistrer=afficher)
+
+    if role_1 == 'acide':
+        demi_equation_don = demi_equation_1
+        demi_equation_gain = demi_equation_2
+    else:
+        demi_equation_don = demi_equation_2
+        demi_equation_gain = demi_equation_1
+
+    equation = Equation(
+        reactifs=(
+            demi_equation_don.reactifs + demi_equation_gain.reactifs[:-1]
+        ),
+        produits=(
+            demi_equation_don.produits[:-1] + demi_equation_gain.produits
+        ),
+        is_equilibre=True
+    )
+
+    return (
+        demi_equation_1,
+        demi_equation_2,
+        demi_equation_don,
+        demi_equation_gain,
+        equation
+    )
 
 
 class AcidoBasique:
@@ -104,102 +132,135 @@ class AcidoBasique:
             afficher: bool = False
         ):
 
-        reactif_1 = (
-            utile.convertie_notation(reactif_1.strip()) if isinstance(reactif_1, str)
-            else
-                reactif_1
-        )
-        reactif_2 = (
-            utile.convertie_notation(reactif_2.strip()) if isinstance(reactif_2, str)
-            else
-                reactif_2
-        )
+        reactif_1 = utile.convertir_espece(reactif_1)
+        reactif_2 = utile.convertir_espece(reactif_2)
 
         produits_1 = couples.get_produit(reactif_1, 'acide/base')
         produits_2 = couples.get_produit(reactif_2, 'acide/base')
 
-        # TODO: Dans le futur, essayer de deviner le couple, et donc le produit,
-        #        avec des calculs si le couple n'est pas dans la liste.
+        candidats = []
+        un_role_oppose_existe = False
 
-        i1 = 0
-        i2 = 0
+        for role_1, produit_1 in produits_1:
+            for role_2, produit_2 in produits_2:
+                if role_1 == role_2:
+                    continue
 
-        while (
-            produits_1[i1][0] == produits_2[i2][0]
-            and (i1 < len(produits_1) - 1 or i2 < len(produits_2) - 1)
-        ):
+                un_role_oppose_existe = True
 
-            if i1 < len(produits_1) - 1:
-                i1 += 1
-            elif i2 < len(produits_2) - 1:
-                i2 += 1
+                if not couples.scenario_valide(
+                        reactif_1,
+                        role_1,
+                        produit_1,
+                        reactif_2,
+                        role_2,
+                        produit_2
+                    ):
+                    continue
+
+                reactif_acide = (
+                    reactif_1 if role_1 == 'acide' else reactif_2
+                )
+                score = couples.score_acide(reactif_acide)
+
+                candidats.append((
+                    score,
+                    role_1,
+                    produit_1,
+                    role_2,
+                    produit_2
+                ))
 
         # Si les deux réactifs jouent le même rôle
         #  (acide/acide ou base/base), aucune réaction acido-basique
         #  n'est possible.
-        if produits_1[i1][0] == produits_2[i2][0]:
+        if not un_role_oppose_existe:
             raise exception.ValeurIncorrecte(
                 "Les deux réactifs de la réaction acido-basique"
                 + " jouent le même rôle, un acide et une base sont nécessaires."
             )
 
-        produit_1 = produits_1[i1][1]
-        produit_2 = produits_2[i2][1]
+        if not candidats:
+            raise exception.ValeurIncorrecte(
+                "Impossible de déterminer le couple acide/base conjugué de"
+                + " {} et {} : aucun équilibre stable n'a pu être déduit."
+                .format(
+                    utile.notation_espece(reactif_1),
+                    utile.notation_espece(reactif_2)
+                )
+            )
 
+        meilleur_score = min(candidat[0] for candidat in candidats)
 
-        ### Définition des demi-équations
-        #
-
-        demi_equation_1 = Equation(
-            reactifs = [reactif_1],
-            produits = [produit_1],
-            demi_equation = 'acide/base'
+        # À score égal,
+        #  le scénario où le premier réactif est l'acide est prioritaire
+        #  (scénario A de la spécification).
+        candidats.sort(
+            key=lambda candidat: (
+                candidat[0],
+                0 if candidat[1] == 'acide' else 1
+            )
         )
 
-        demi_equation_2 = Equation(
-            reactifs = [reactif_2],
-            produits = [produit_2],
-            demi_equation = 'acide/base'
-        )
+        scenarios = []
+        notations_vues = []
 
-        demi_equation_1.equilibrer(enregistrer=afficher)
-        demi_equation_2.equilibrer(enregistrer=afficher)
+        for score, role_1, produit_1, _role_2, produit_2 in candidats:
+            if score != meilleur_score:
+                continue
 
-        if (
-            len([e for e in reactif_1 if e.symbole == 'H'])
-            <
-            len([e for e in produit_1 if e.symbole == 'H'])
-        ):
-            demi_equation_gain = demi_equation_1
-            demi_equation_don = demi_equation_2
-        else:
-            demi_equation_don = demi_equation_1
-            demi_equation_gain = demi_equation_2
+            scenario = _acido_construire_scenario(
+                reactif_1,
+                produit_1,
+                reactif_2,
+                produit_2,
+                role_1,
+                afficher=afficher
+            )
+
+            notation = str(scenario[4])
+
+            if notation in notations_vues:
+                continue
+
+            notations_vues.append(notation)
+            scenarios.append(scenario)
+
+        scenario_principal = scenarios[0]
 
 
         ### Attributs
         #
 
-        self.demi_equation_don = self.don = demi_equation_don
-        self.demi_equation_gain = self.gain = demi_equation_gain
-        self.equation = Equation(
-            reactifs = (
-                demi_equation_don.reactifs + demi_equation_gain.reactifs[:-1]
-            ),
-            produits = (
-                demi_equation_don.produits[:-1] + demi_equation_gain.produits
-            ),
-            is_equilibre = True
-        )
+        self._scenarios = scenarios
+        self.demi_equation_don = self.don = scenario_principal[2]
+        self.demi_equation_gain = self.gain = scenario_principal[3]
+        self.equation = scenario_principal[4]
+        self.equilibres_possibles = [
+            scenario[4]
+            for scenario in scenarios
+        ]
+        self.ambigue = len(self.equilibres_possibles) > 1
 
         if afficher:
             _afficher_etapes_acido(
                 reactif_1,
                 reactif_2,
-                demi_equation_1,
-                demi_equation_2,
-                self.equation
+                scenario_principal[0],
+                scenario_principal[1],
+                scenario_principal[4]
             )
+
+            for scenario in scenarios[1:]:
+                print()
+                _afficher_etapes_acido(
+                    reactif_1,
+                    reactif_2,
+                    scenario[0],
+                    scenario[1],
+                    scenario[4],
+                    titre='Autre équilibre possible'
+                )
 
     def __str__(self):
 
@@ -213,9 +274,18 @@ class AcidoBasique:
             len(equation)
         )
 
-        return (
+        resultat = (
                      'Don : ' + str(self.demi_equation_don)
             + '\n' + 'Gain: ' + str(self.demi_equation_gain)
             + '\n      ' + '─' * longueur
             + '\n      ' + equation
         )
+
+        if self.ambigue:
+            for equilibre in self.equilibres_possibles[1:]:
+                resultat += (
+                    '\n\nAutre équilibre possible :'
+                    + '\n      ' + str(equilibre)
+                )
+
+        return resultat

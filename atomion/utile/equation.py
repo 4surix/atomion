@@ -10,81 +10,11 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, Tuple, Union, Optional
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 from .. import couples, exception, objets
 from . import utile
 from .utile import *
-
-
-def analyse(
-        partie:List[ Union[objets.Molecule, objets.Atome, objets.Ion] ]
-    ) -> List[Dict[str, int]]:
-    """Retourne le nombre de chaque élément dans une liste d'espèces.
-
-    Args:
-        partie: Liste d'espèces chimiques (Molecule, Atome ou Ion).
-
-    Returns:
-        Liste de dictionnaires {symbole: nombre} pour chaque espèce.
-    """
-    # Retourne le nombre de chaque élément.
-
-    info = []
-
-    for element in partie:
-
-        nombre_atomes = {}
-
-        for espece in (
-                element.atomes if isinstance(element, objets.Molecule)
-                else
-                    element.ions if isinstance(element, objets.IonPolyAtomique)
-                    else
-                        [element]
-            ):
-
-            # Les électrons n'ont pas de symbole atomique
-            #  et n'entrent pas dans le décompte des atomes.
-            if isinstance(espece, objets.Electron):
-                continue
-
-            symbole = espece.symbole
-
-            if symbole not in nombre_atomes:
-                nombre_atomes[symbole] = 1
-            else:
-                nombre_atomes[symbole] += 1
-
-        info.append(nombre_atomes)
-
-    return info
-
-
-def analyse_charges(
-        partie:List[ Union[objets.Molecule, objets.Atome, objets.Ion] ]
-    ) -> List[ Tuple[int, objets.Ion, int] ]:
-    # Retourne la charge de chaque espèce.
-    # Si l'espèce n'est pas un ion il est ignoré
-    #   vu que ça charge est égal à zéro.
-
-    info = []
-
-    for index, element in enumerate(partie):
-
-        if isinstance(element, (objets.IonPolyAtomique, objets.IonMonoAtomique)):
-
-            if element.charge == '+':
-                charge = element.diff
-            elif element.charge == '-':
-                charge = - element.diff
-            else:
-                # Charge nulle (notée '?').
-                charge = 0
-
-            info.append((index, element, charge))
-
-    return info
 
 
 def _charge_totale(
@@ -124,7 +54,7 @@ def _formater_membre(
     return ' + '.join(
         '{}{}'.format(
             '' if coefficient == 1 else '{} '.format(coefficient),
-            espece.notation_symbole(A=False, Z=False)
+            utile.notation_espece(espece)
         )
         for espece, coefficient in zip(especes, coefficients)
     )
@@ -181,16 +111,35 @@ def _formater_lignes_etapes(
     )
 
 
+def _afficher_elements_etapes(elements: List[Any]) -> None:
+    """Affiche une suite d'éléments dont les tuples sont des lignes d'étapes."""
+    lignes_etapes = [
+        element
+        for element in elements
+        if isinstance(element, tuple)
+    ]
+    largeur = _largeur_lignes_etapes(lignes_etapes)
+
+    rendu = []
+    for element in elements:
+        if isinstance(element, tuple):
+            prefixe, gauche, droite = element
+            rendu.append(
+                _formater_ligne_etape(prefixe, gauche, droite, largeur)
+            )
+        else:
+            rendu.append(element)
+
+    print('\n'.join(rendu))
+
+
 def DemiEquation(
         reactif:Union[str, objets.Atome, objets.Molecule, objets.Ion],
         produit:Union[str, objets.Atome, objets.Molecule, objets.Ion] = None
     ):
 
-    if isinstance(reactif, str):
-        reactif = utile.convertie_notation(reactif)
-
-    if isinstance(produit, str):
-        produit = utile.convertie_notation(produit)
+    reactif = utile.convertir_espece(reactif)
+    produit = utile.convertir_espece(produit)
 
     if produit is None:
         produit = couples.get_produit(reactif, 'oxydoreduction')[0][1]
@@ -260,12 +209,12 @@ class Equation:
         self.etapes = []
 
         self.reactifs = [
-            utile.convertie_notation(notation.strip())
+            utile.convertir_espece(notation.strip())
             for notation in reactifs.split(' + ')
         ] if type(reactifs) == str else reactifs
 
         self.produits = [
-            utile.convertie_notation(notation.strip())
+            utile.convertir_espece(notation.strip())
             for notation in produits.split(' + ')
         ] if type(produits) == str else produits
 
@@ -300,7 +249,7 @@ class Equation:
                     else
                         str(nbr) + ' '
                     ,
-                    element.notation_symbole(A=False, Z=False)
+                    utile.notation_espece(element)
                 )
                 for nbr, element in zip(self.coefficients[0], self.reactifs)
             )
@@ -311,7 +260,7 @@ class Equation:
                     else
                         str(nbr) + ' '
                     ,
-                    element.notation_symbole(A=False, Z=False)
+                    utile.notation_espece(element)
                 )
                 for nbr, element in zip(self.coefficients[1], self.produits)
             )
@@ -1010,7 +959,7 @@ class Reaction:
         indice_max = profil.indice_max()
 
         noms = [
-            espece.notation_symbole(A=False, Z=False)
+            utile.notation_espece(espece)
             for espece in especes
         ]
 
@@ -1169,7 +1118,7 @@ class Reaction:
 
         limitants = self.reactifs_limitants()
         noms_limitants = [
-            espece.notation_symbole(A=False, Z=False)
+            utile.notation_espece(espece)
             for espece in limitants
         ]
 

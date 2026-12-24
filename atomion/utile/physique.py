@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import math
+from typing import Optional, Union
 
 from .. import exception, objets
 from . import utile
@@ -41,7 +42,7 @@ def _verifier_nombre(valeur:Union[int, float], nom: str) -> float:
 
 def masse_molaire(
         espece:Union[
-            objets.Molecule, 
+            objets.Molecule,
             objets.IonPolyAtomique,
             objets.Atome,
             objets.IonMonoAtomique
@@ -71,7 +72,7 @@ def masse_molaire(
 
 
 def quantite_matiere(
-        masse:Union[int, float], 
+        masse:Union[int, float],
         masse_molaire:Union[int, float]
     ) -> float:
     """Calcule une quantité de matière à partir d'une masse.
@@ -89,7 +90,7 @@ def quantite_matiere(
 
 
 def concentration_massique(
-        masse:Union[int, float], 
+        masse:Union[int, float],
         volume:Union[int, float]
     ) -> float:
     """Calcule une concentration massique.
@@ -107,7 +108,7 @@ def concentration_massique(
 
 
 def concentration_molaire(
-        quantite:Union[int, float], 
+        quantite:Union[int, float],
         volume:Union[int, float]
     ) -> float:
     """Calcule une concentration molaire.
@@ -126,7 +127,7 @@ def concentration_molaire(
 
 def pH(
         concentration:Union[int, float],
-        pKa:Union[int, float] = None, 
+        pKa:Optional[Union[int, float]] = None,
         base: bool = False
     ) -> float:
     """Calcule le pH d'une solution aqueuse à 25 °C.
@@ -169,7 +170,7 @@ def pH(
 
 
 def pH_tampon(
-        pKa:Union[int, float], 
+        pKa:Union[int, float],
         concentration_acide:Union[int, float],
         concentration_base:Union[int, float]
     ) -> float:
