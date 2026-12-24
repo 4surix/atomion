@@ -12,9 +12,9 @@ from atomion import *
 
 hydrogene = Atome('H')
 
-assert hydrogene.nom['fr'] == 'Hydrogène'
+assert hydrogene.nom == 'Hydrogène'
 assert hydrogene.symbole == 'H'
-assert hydrogene.categorie['fr'] == 'diatomique non-metal'
+assert hydrogene.categorie == 'diatomique non-metal'
 assert hydrogene.proton == 1
 assert hydrogene.neutron == 0
 assert hydrogene.nucleon == 1
@@ -28,9 +28,9 @@ assert hydrogene.couches == [1]
 
 chlorure = Ion('Cl')
 
-assert chlorure.nom['fr'] == 'Chlore'
+assert chlorure.nom == 'Chlore'
 assert chlorure.symbole == 'Cl'
-assert chlorure.categorie['fr'] == 'diatomique non-metal'
+assert chlorure.categorie == 'diatomique non-metal'
 assert chlorure.proton == 17
 assert chlorure.neutron == 18
 assert chlorure.nucleon == 35
