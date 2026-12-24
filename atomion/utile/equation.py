@@ -87,6 +87,100 @@ def analyse_charges(
     return info
 
 
+def _charge_totale(
+        especes:List[ Union[objets.Molecule, objets.Atome, objets.Ion] ],
+        coefficients:List[List[int]]
+    ) -> int:
+    """Calcule la charge totale d'un membre d'équation, électrons inclus."""
+    total = 0
+
+    for espece, coefficient in zip(especes, coefficients):
+        if isinstance(espece, objets.Electron):
+            total -= coefficient
+        elif isinstance(
+                espece, (objets.IonPolyAtomique, objets.IonMonoAtomique)
+            ):
+            if espece.charge == '+':
+                total += espece.diff * coefficient
+            elif espece.charge == '-':
+                total -= espece.diff * coefficient
+
+    return total
+
+
+def _formater_membre(
+        especes:List[Union[objets.Molecule, objets.Atome, objets.Ion]], 
+        coefficients:List[List[int]]
+    ) -> str:
+    """Formate un membre d'équation avec ses coefficients.
+
+    Args:
+        especes: Liste d'espèces chimiques.
+        coefficients: Coefficients stœchiométriques associés.
+
+    Returns:
+        Membre d'équation formaté (ex. 2 H2O + 3 O2).
+    """
+    return ' + '.join(
+        '{}{}'.format(
+            '' if coefficient == 1 else '{} '.format(coefficient),
+            espece.notation_symbole(A=False, Z=False)
+        )
+        for espece, coefficient in zip(especes, coefficients)
+    )
+
+
+def _formater_etat(
+        etat:Tuple[
+            List[Union[objets.Molecule, objets.Atome, objets.Ion]],
+            List[Union[objets.Molecule, objets.Atome, objets.Ion]],
+            List[List[int]]
+        ]
+    ) -> Tuple[str, str]:
+    """Formate un état d'équilibrage en deux membres (gauche, droite)."""
+    reactifs, produits, coefficients = etat
+    return (
+        _formater_membre(reactifs, coefficients[0]),
+        _formater_membre(produits, coefficients[1])
+    )
+
+
+def _largeur_lignes_etapes(lignes: List[Tuple[str, str, str]]) -> int:
+    """Calcule la largeur d'alignement de la colonne des membres gauches."""
+    largeur = 32
+
+    for prefixe, gauche, _droite in lignes:
+        if len(prefixe) + len(gauche) + 2 > largeur:
+            largeur = len(prefixe) + len(gauche) + 2
+
+    return largeur
+
+
+def _formater_ligne_etape(
+        prefixe: str, 
+        gauche: str, 
+        droite: str, 
+        largeur: int
+    ) -> str:
+    """Formate une ligne d'étape avec le signe ``=`` aligné."""
+    espaces = largeur - len(prefixe) - len(gauche)
+    return prefixe + gauche + ' ' * espaces + '= ' + droite
+
+
+def _formater_lignes_etapes(
+        lignes: List[Tuple[str, str, str]],
+        largeur: Optional[int] = None
+    ) -> str:
+    """Formate une suite de lignes d'étapes d'équilibrage."""
+    if largeur is None:
+        largeur = _largeur_lignes_etapes(lignes)
+
+    return '\n'.join(
+        _formater_ligne_etape(prefixe, gauche, droite, largeur)
+        for prefixe, gauche, droite in lignes
+    )
+
+
 def DemiEquation(
         reactif:Union[str, objets.Atome, objets.Molecule, objets.Ion],
         produit:Union[str, objets.Atome, objets.Molecule, objets.Ion] = None
@@ -114,6 +208,7 @@ class Equation:
     __slots__ = (
         'coefficients',
         'demi_equation',
+        'etapes',
         'is_equilibre',
         'notation',
         'produits',
@@ -127,16 +222,42 @@ class Equation:
             *,
             demi_equation:bool = False,
 
-            reactifs = None,
-            produits = None,
-            coefficients = None,
-            is_equilibre = False
+            reactifs:List[Union[objets.Molecule, objets.Atome, objets.Ion]] = None,
+            produits:List[Union[objets.Molecule, objets.Atome, objets.Ion]] = None,
+            coefficients:List[List[int]] = None,
+            is_equilibre:bool = False
         ):
 
         self.demi_equation = demi_equation
 
         if notation:
-            reactifs, produits = notation.split(' -> ')
+            if ' -> ' not in notation:
+                raise exception.ValeurIncorrecte(
+                    "L'équation doit contenir une flèche ' -> '"
+                    + " entre les réactifs et les produits."
+                )
+
+            parties = notation.split(' -> ')
+
+            if len(parties) != 2:
+                raise exception.ValeurIncorrecte(
+                    "L'équation doit contenir une seule flèche ' -> '."
+                )
+
+            reactifs, produits = parties
+
+            if not reactifs.strip() or not produits.strip():
+                raise exception.ValeurIncorrecte(
+                    "Les deux côtés de l'équation doivent contenir"
+                    + " au moins une espèce."
+                )
+
+        if reactifs is None or produits is None:
+            raise exception.ValeurIncorrecte(
+                "Merci d'indiquer les réactifs et les produits de l'équation."
+            )
+
+        self.etapes = []
 
         self.reactifs = [
             utile.convertie_notation(notation.strip())
@@ -150,7 +271,11 @@ class Equation:
 
         self.spectatrices = []
 
-        self.coefficients = coefficients if coefficients else [[1] * len(self.reactifs), [1] * len(self.produits)]
+        self.coefficients = (
+            coefficients if coefficients
+            else 
+                [[1] * len(self.reactifs), [1] * len(self.produits)]
+        )
 
         self.maj_notation()
 
@@ -192,10 +317,79 @@ class Equation:
             )
         )
 
-    def equilibrer(self):
+    def _copier_etat(self) -> Tuple[
+            List[Union[objets.Molecule, objets.Atome, objets.Ion]],
+            List[Union[objets.Molecule, objets.Atome, objets.Ion]],
+            List[List[int]]
+        ]:
+        """Retourne une copie indépendante de l'état courant de l'équation."""
+        return (
+            self.reactifs[:],
+            self.produits[:],
+            [self.coefficients[0][:], self.coefficients[1][:]]
+        )
+
+    def _enregistrer_etape(self) -> None:
+        """Ajoute un snapshot de l'état courant aux étapes d'équilibrage."""
+        self.etapes.append(self._copier_etat())
+
+    def _lignes_etapes(self) -> List[Tuple[str, str, str]]:
+        """Retourne les lignes formatées des étapes enregistrées."""
+        lignes = []
+
+        for index, etat in enumerate(self.etapes):
+            gauche, droite = _formater_etat(etat)
+            lignes.append(('  {}. '.format(index), gauche, droite))
+
+        return lignes
+
+    def _texte_etapes(self) -> str:
+        """Retourne le texte formaté des étapes enregistrées."""
+        return _formater_lignes_etapes(self._lignes_etapes())
+
+    def _afficher_etapes(self) -> None:
+        """Affiche les étapes d'équilibrage dans le terminal."""
+        profil = utile.affichage
+
+        titre = (
+            'Demi-équation'
+            if self.demi_equation
+            else
+                "Équilibrage de l'équation"
+        )
+
+        print(profil.sans_accents(titre))
+
+        if self.etapes:
+            print(self._texte_etapes())
+
+        if not self.demi_equation:
+            print(profil.sans_accents('Résultat'))
+            print('  ' + self.notation)
+
+    def equilibrer(
+            self, afficher: bool = False, enregistrer: bool = False
+        ) -> Equation:
+        """Équilibre l'équation chimique.
+
+        Args:
+            afficher: Si ``True``, imprime les étapes d'équilibrage.
+            enregistrer: Si ``True``, conserve les étapes dans ``etapes``
+                sans les imprimer.
+
+        Returns:
+            L'équation équilibrée (``self``).
+        """
+        collecter = enregistrer or afficher
 
         if self.is_equilibre:
+            if afficher:
+                self._afficher_etapes()
             return self
+
+        if collecter:
+            self.etapes = []
+            self._enregistrer_etape()
 
         # Info atomes.
 
@@ -322,6 +516,9 @@ class Equation:
 
                         configuration[0][index] += 1
 
+                        if collecter and not self.demi_equation:
+                            self._enregistrer_etape()
+
                         nbr_symboles_equilibres = 0
                         total_equilibre = False
                         break
@@ -340,6 +537,9 @@ class Equation:
                                 min_value = value
 
                         configuration[1][index] += 1
+
+                        if collecter and not self.demi_equation:
+                            self._enregistrer_etape()
 
                         nbr_symboles_equilibres = 0
                         total_equilibre = False
@@ -389,6 +589,9 @@ class Equation:
 
                     configuration[0][index__] += 1
 
+                    if collecter and not self.demi_equation:
+                        self._enregistrer_etape()
+
                     total_equilibre = False
 
 
@@ -406,8 +609,14 @@ class Equation:
 
                     configuration[1][index__] += 1
 
+                    if collecter and not self.demi_equation:
+                        self._enregistrer_etape()
+
                     total_equilibre = False
 
+
+        if collecter and self.demi_equation:
+            self._enregistrer_etape()
 
         if self.demi_equation == 'oxydoreduction':
 
@@ -437,6 +646,9 @@ class Equation:
                 info_atomes_produits.append({'H': 2, 'O': 1})
                 configuration[1].append(nombre_total_p1 - nombre_total_p2)
 
+
+        if collecter and self.demi_equation:
+            self._enregistrer_etape()
 
         if self.demi_equation in ('oxydoreduction', 'acide/base'):
 
@@ -483,6 +695,9 @@ class Equation:
                 configuration[1].append(nombre_total_p1 - nombre_total_p2)
 
 
+            if collecter:
+                self._enregistrer_etape()
+
             ### Equilibre des charges
             #
 
@@ -523,9 +738,26 @@ class Equation:
                 )
                 configuration[1].append(charge_total_p2 - charge_total_p1)
 
+            if collecter:
+                self._enregistrer_etape()
+
+
+        charge_finale_p1 = _charge_totale(self.reactifs, self.coefficients[0])
+        charge_finale_p2 = _charge_totale(self.produits, self.coefficients[1])
+
+        if charge_finale_p1 != charge_finale_p2:
+            raise exception.ValeurIncorrecte(
+                "Impossible d'équilibrer les charges de l'équation :"
+                + " charge totale {} côté réactifs contre {} côté produits.".format(
+                    charge_finale_p1, charge_finale_p2
+                )
+            )
 
         self.is_equilibre = True
         self.maj_notation()
+
+        if afficher:
+            self._afficher_etapes()
 
         return self
 
@@ -575,20 +807,52 @@ class Reaction:
 
             quantites_reactifs = {}
 
-            coefficient = self.equation.coefficients[1][0]
-            espece = self.equation.produits[0]
+            if self.equation.produits:
 
-            xf = quantites_produits[espece] / coefficient
+                coefficient = self.equation.coefficients[1][0]
+                espece = self.equation.produits[0]
 
-            for coefficient, espece in zip(
-                    self.equation.coefficients[0], self.equation.reactifs
-                ):
-                quantites_reactifs[espece] = round(coefficient * xf, 3)
+                if espece not in quantites_produits:
+                    raise exception.ValeurIncorrecte(
+                        "Merci d'indiquer la quantité du produit {}.".format(
+                            repr(espece)
+                        )
+                    )
+
+                for quantite in quantites_produits.values():
+                    if (
+                        not isinstance(quantite, (int, float))
+                        or quantite < 0
+                    ):
+                        raise exception.ValeurIncorrecte(
+                            "Les quantités doivent être des nombres positifs ou nuls."
+                        )
+
+                xf = quantites_produits[espece] / coefficient
+
+                for coefficient, espece in zip(
+                        self.equation.coefficients[0], self.equation.reactifs
+                    ):
+                    quantites_reactifs[espece] = round(coefficient * xf, 3)
 
         if not quantites_reactifs:
             raise exception.ValeurIncorrecte(
                 "Merci d'indiquer la quantité de réactif ou de produit."
             )
+
+        for quantite in quantites_reactifs.values():
+            if not isinstance(quantite, (int, float)) or quantite < 0:
+                raise exception.ValeurIncorrecte(
+                    "Les quantités doivent être des nombres positifs ou nuls."
+                )
+
+        for espece in self.equation.reactifs:
+            if espece not in quantites_reactifs:
+                raise exception.ValeurIncorrecte(
+                    "Merci d'indiquer la quantité du réactif {}.".format(
+                        repr(espece)
+                    )
+                )
 
         self.quantites_reactifs = quantites_reactifs
 
@@ -770,7 +1034,7 @@ class Reaction:
                 quantites_initiales[i], coefficients[i], x_symbole
             )
             if i < nbr_reactifs
-            else 
+            else
                 '{}{}'.format(coefficients[i], x_symbole)
             for i in range(len(especes))
         ]

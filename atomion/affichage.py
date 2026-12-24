@@ -251,6 +251,12 @@ class ProfilAscii(Profil):
     def sans_accents(self, texte: str) -> str:
         """Supprime les accents d'un texte pour l'affichage ASCII."""
         remplacements = (
+            ('À', 'A'), ('Â', 'A'), ('Ä', 'A'),
+            ('É', 'E'), ('È', 'E'), ('Ê', 'E'), ('Ë', 'E'),
+            ('Î', 'I'), ('Ï', 'I'),
+            ('Ô', 'O'), ('Ö', 'O'),
+            ('Ù', 'U'), ('Û', 'U'), ('Ü', 'U'),
+            ('Ç', 'C'),
             ('à', 'a'), ('â', 'a'), ('ä', 'a'),
             ('é', 'e'), ('è', 'e'), ('ê', 'e'), ('ë', 'e'),
             ('î', 'i'), ('ï', 'i'),
