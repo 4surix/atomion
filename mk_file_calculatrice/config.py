@@ -52,6 +52,7 @@ MODULES: tuple[str, ...] = (
     'objets/liaison.py',
     'objets/noyau.py',
     'utile/equation.py',
+    'utile/physique.py',
     'objets/quark.py',
     'raccourcis.py',
     'couples.py',

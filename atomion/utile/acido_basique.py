@@ -105,12 +105,12 @@ class AcidoBasique:
         ):
 
         reactif_1 = (
-            utile.convertie_notation(reactif_1.strip()) if isinstance(reactif_1, str) 
-            else 
+            utile.convertie_notation(reactif_1.strip()) if isinstance(reactif_1, str)
+            else
                 reactif_1
         )
         reactif_2 = (
-            utile.convertie_notation(reactif_2.strip()) if isinstance(reactif_2, str) 
+            utile.convertie_notation(reactif_2.strip()) if isinstance(reactif_2, str)
             else
                 reactif_2
         )

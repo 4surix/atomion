@@ -33,6 +33,15 @@ from .utile import mol, params
 from .utile.acido_basique import AcidoBasique
 from .utile.equation import DemiEquation, Equation, Reaction
 from .utile.oxydo_reduction import OxydoReduction
+from .utile.physique import (
+    concentration_massique,
+    concentration_molaire,
+    energie_nucleaire,
+    masse_molaire,
+    pH,
+    pH_tampon,
+    quantite_matiere
+)
 
 __all__ = (
     'AcidoBasique',
@@ -56,8 +65,16 @@ __all__ = (
     # Objets
     'Quark',
     'Reaction',
+    # Grandeurs physiques
+    'concentration_massique',
+    'concentration_molaire',
+    'energie_nucleaire',
     'exception',
+    'masse_molaire',
     'mol',
+    'pH',
+    'pH_tampon',
     # Divers
     'params',
+    'quantite_matiere',
 )

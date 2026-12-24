@@ -109,7 +109,7 @@ def _charge_totale(
 
 
 def _formater_membre(
-        especes:List[Union[objets.Molecule, objets.Atome, objets.Ion]], 
+        especes:List[Union[objets.Molecule, objets.Atome, objets.Ion]],
         coefficients:List[List[int]]
     ) -> str:
     """Formate un membre d'équation avec ses coefficients.
@@ -157,9 +157,9 @@ def _largeur_lignes_etapes(lignes: List[Tuple[str, str, str]]) -> int:
 
 
 def _formater_ligne_etape(
-        prefixe: str, 
-        gauche: str, 
-        droite: str, 
+        prefixe: str,
+        gauche: str,
+        droite: str,
         largeur: int
     ) -> str:
     """Formate une ligne d'étape avec le signe ``=`` aligné."""
@@ -222,9 +222,9 @@ class Equation:
             *,
             demi_equation:bool = False,
 
-            reactifs:List[Union[objets.Molecule, objets.Atome, objets.Ion]] = None,
-            produits:List[Union[objets.Molecule, objets.Atome, objets.Ion]] = None,
-            coefficients:List[List[int]] = None,
+            reactifs:Optional[List[Union[objets.Molecule, objets.Atome, objets.Ion]]] = None,
+            produits:Optional[List[Union[objets.Molecule, objets.Atome, objets.Ion]]] = None,
+            coefficients:Optional[List[List[int]]] = None,
             is_equilibre:bool = False
         ):
 
@@ -273,7 +273,7 @@ class Equation:
 
         self.coefficients = (
             coefficients if coefficients
-            else 
+            else
                 [[1] * len(self.reactifs), [1] * len(self.produits)]
         )
 

@@ -55,6 +55,12 @@ Mp = masse_proton
 
 mol = 6.02214076*(10**23)
 
+# Constantes physiques
+c = 299792458.0
+Ke = 1e-14
+eV = 1.602176634e-19
+MeV = 1000000 * eV
+
 
 ### Fonctions
 
