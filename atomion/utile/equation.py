@@ -502,6 +502,14 @@ class Equation:
 
             while True:
 
+                # Pour une demi-équation redox, 
+                #  les charges sont équilibrées par les électrons plus loin,
+                #  modifier les coefficients pour équilibrer les charges
+                #  ferait diverger les espèces présentes des deux côtés 
+                #  (ex. Fe²⁺ -> Fe³⁺).
+                if self.demi_equation == 'oxydoreduction':
+                    break
+
                 charge_total_p1 = sum(
                     charge * configuration[0][index]
                     for index, element, charge in info_charges_reactifs

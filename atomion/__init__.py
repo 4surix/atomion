@@ -32,6 +32,11 @@ from .objets import *
 from .utile import mol, params
 from .utile.acido_basique import AcidoBasique
 from .utile.equation import DemiEquation, Equation, Reaction
+from .utile.oxydo_etats import (
+    bornes_oxydation,
+    nombre_oxydation,
+    role_oxydation
+)
 from .utile.oxydo_reduction import OxydoReduction
 from .utile.physique import (
     concentration_massique,
@@ -65,6 +70,7 @@ __all__ = (
     # Objets
     'Quark',
     'Reaction',
+    'bornes_oxydation',
     # Grandeurs physiques
     'concentration_massique',
     'concentration_molaire',
@@ -72,9 +78,11 @@ __all__ = (
     'exception',
     'masse_molaire',
     'mol',
+    'nombre_oxydation',
     'pH',
     'pH_tampon',
     # Divers
     'params',
     'quantite_matiere',
+    'role_oxydation',
 )

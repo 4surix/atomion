@@ -490,6 +490,23 @@ def analyse_charges(
     return info
 
 
+def charge_espece(
+        espece: Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome,
+            str
+        ]
+    ) -> int:
+    """Retourne la charge signée d'une espèce (0 pour les espèces neutres)."""
+    espece = convertir_espece(espece)
+    charges = analyse_charges([espece])
+
+    return charges[0][2] if charges else 0
+
+
 def notation_espece(espece: Union[
         objets.Electron,
         objets.Molecule,
@@ -537,7 +554,7 @@ def convertir_espece(
 
 
 def convertie_notation_vers(
-        type_obj:str, 
+        type_obj:str,
         data:str
     ) -> List[Union[objets.Ion, objets.Atome]]:
     """
@@ -674,7 +691,7 @@ def verif_espece_stable(elements:List[Union[objets.Atome, objets.Ion]]) -> bool:
     -------
     Limites
 
-    Il s'agit d'une approximation : 
+    Il s'agit d'une approximation :
      certaines espèces réelles peuvent être rejetées,
      et inversement (voir `tests/tests_objets.py`).
     """

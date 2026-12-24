@@ -15,6 +15,13 @@ from typing import Any, Dict, List, Tuple, Union
 from . import exception
 from . import objets
 from . import utile
+from .utile import oxydo_etats
+
+
+# Points d'entrée publics liés à l'oxydo-réduction (aussi exportés par le paquet).
+nombre_oxydation = oxydo_etats.nombre_oxydation
+bornes_oxydation = oxydo_etats.bornes_oxydation
+role_oxydation = oxydo_etats.role_oxydation
 
 
 couples: dict[str, list[tuple[Any, Any]]] = {}
@@ -115,9 +122,7 @@ def _couple_charge(
         ]
     ) -> int:
     """Retourne la charge signée d'une espèce (0 pour les espèces neutres)."""
-    charges = utile.analyse_charges([utile.convertir_espece(espece)])
-
-    return charges[0][2] if charges else 0
+    return utile.charge_espece(espece)
 
 
 def _couple_h_adjacent_heteroatome(
@@ -437,8 +442,8 @@ def deduire_conjugue(
     ]]]:
     """Déduit les partenaires conjugués d'une espèce.
 
-    Retourne une liste de `(role, partenaire)` où `role` vaut 
-     `'acide'` ou `'base'`, 
+    Retourne une liste de `(role, partenaire)` où `role` vaut
+     `'acide'` ou `'base'`,
      dans le même format que :func:`get_produit`.
     Retourne une liste vide si l'espèce est spectatrice ou indéterminée.
     """
@@ -695,7 +700,7 @@ def get_produit(
 
     Chaque couple est un tuple `(role, partenaire)` :
     - pour 'acide/base', le rôle est 'acide' ou 'base'
-    - pour les autres catégories (dont 'oxydoreduction'), 
+    - pour les autres catégories (dont 'oxydoreduction'),
         le rôle est 'oxydant' ou 'reducteur'
 
     Lève `ValeurIncorrecte` si aucun couple ne comporte cet élément.
@@ -709,18 +714,16 @@ def get_produit(
             "La catégorie de couple '{}' n'existe pas.".format(categorie)
         )
 
+    element = utile.convertir_espece(element)
+
     if categorie == 'acide/base':
         role_1, role_2 = 'acide', 'base'
     else:
         role_1, role_2 = 'oxydant', 'reducteur'
 
-    produits = [
-        (role_1, e2) if e1 == element
-        else
-            (role_2, e1)
-        for e1, e2 in couples[categorie]
-        if e1 == element or e2 == element
-    ]
+    produits = _couple_produits_connus(
+        element, categorie, role_1, role_2
+    )
 
     if not produits:
         if categorie == 'acide/base':
@@ -744,13 +747,112 @@ def get_produit(
                 "Impossible de déterminer le couple acide/base conjugué de {}."
                 .format(repr(element))
                 + " Le couple n'est pas connu du module et n'a pas pu être"
-                + " déduit automatiquement ; n'hésitez pas à l'ajouter"
-                + " manuellement."
+                + " déduit automatiquement."
+                + " N'hésitez pas à l'ajouter manuellement."
+            )
+
+        if categorie == 'oxydoreduction':
+            try: conjugues = oxydo_etats.deduire_conjugue_oxydo(element)
+            except exception.ValeurIncorrecte as exc:
+                raise exception.ValeurIncorrecte(
+                    "Le couple d'oxydo-réduction comportant {}"
+                    " n'est pas connu du module et n'a pas pu être déduit automatiquement : {}"
+                    " N'hésitez pas à l'ajouter manuellement si nécessaire.".format(
+                        repr(element),
+                        exc
+                    )
+                ) from exc
+
+            if conjugues:
+                return conjugues
+
+            raise exception.ValeurIncorrecte(
+                "Le couple d'oxydo-réduction comportant {} n'est pas connu du module."
+                " N'hésitez pas à l'ajouter.".format(repr(element))
             )
 
         raise exception.ValeurIncorrecte(
-            "Le couple comportant l'élément {} n'est pas connu du module.".format(repr(element))
-            + " N'hésitez pas à l'ajouter."
+            "Le couple comportant l'élément {} n'est pas connu du module."
+            " N'hésitez pas à l'ajouter.".format(repr(element))
         )
+
+    return produits
+
+
+def _couple_produits_connus(
+        element: Union[
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ],
+        categorie: str,
+        role_1: str,
+        role_2: str
+    ) -> List[Tuple[str, Union[
+        objets.Molecule,
+        objets.IonPolyAtomique,
+        objets.IonMonoAtomique,
+        objets.Atome
+    ]]]:
+    """Retourne les couples explicitement référencés pour une espèce."""
+    return [
+        (role_1, e2) if e1 == element
+        else
+            (role_2, e1)
+        for e1, e2 in couples[categorie]
+        if e1 == element or e2 == element
+    ]
+
+
+def produits_oxydoreduction(
+        element: Union[
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome,
+            str
+        ]
+    ) -> List[Tuple[str, Union[
+        objets.Molecule,
+        objets.IonPolyAtomique,
+        objets.IonMonoAtomique,
+        objets.Atome
+    ]]]:
+    """
+    Retourne tous les partenaires redox possibles d'une espèce.
+
+    Les couples explicitement référencés restent prioritaires;
+     les états d'oxydation stables sont ajoutés ensuite 
+     (notamment pour les espèces amphotères comme Fe²⁺).
+    Sert à départager les scénarios dans `atomion.utile.oxydo_reduction.OxydoReduction`.
+    """
+    if not couples:
+        __maj()
+
+    element = utile.convertir_espece(element)
+    produits = _couple_produits_connus(
+        element, 'oxydoreduction', 'oxydant', 'reducteur'
+    )
+
+    try: deduits = oxydo_etats.deduire_conjugue_oxydo(element)
+    except exception.ValeurIncorrecte:
+        deduits = []
+
+    if not produits and not deduits:
+        # Conserve le message d'erreur détaillé de `get_produit`.
+        return get_produit(element, 'oxydoreduction')
+
+    cles = [
+        (role, oxydo_etats.cle_espece(partenaire))
+        for role, partenaire in produits
+    ]
+
+    for role, partenaire in deduits:
+        cle = (role, oxydo_etats.cle_espece(partenaire))
+
+        if cle not in cles:
+            cles.append(cle)
+            produits.append((role, partenaire))
 
     return produits
