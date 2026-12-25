@@ -6,6 +6,8 @@
 #
 # ----------------------------------------------------------------------------
 
+import contextlib
+import io
 import sys
 import unittest
 
@@ -85,6 +87,85 @@ class TestCalculatrice(unittest.TestCase):
                 espace['Atome']('Fe'), 'oxydoreduction'
             )[0][0],
             'reducteur'
+        )
+
+        espace['params'].config(affichage='ascii')
+        reaction = espace['Reaction'](
+            equation=espace['Equation']('Al + O2 -> Al2O3'),
+            quantites_reactifs={
+                espace['Atome']('Al'): 1.6,
+                espace['Molecule']('O2'): 1.3
+            }
+        )
+        tableau = reaction.tableau_avancement()
+        self.assertIn('ni(Al)', tableau)
+        self.assertIn('xmax', tableau)
+        self.assertIn('Reactif limitant', tableau)
+
+        tampon = io.StringIO()
+
+        with contextlib.redirect_stdout(tampon):
+            espace['Equation']('H2 + O2 -> H2O').equilibrer(afficher=True)
+            espace['OxydoReduction'](
+                espace['Molecule']('MnO2'),
+                espace['Atome']('Ag'),
+                afficher=True
+            )
+            espace['AcidoBasique'](
+                '{C3H5O2 -}', '{H3O +}', afficher=True
+            )
+
+        sortie = tampon.getvalue()
+        self.assertIn('2 H2 + O2 -> 2 H2O', sortie)
+        self.assertIn('MnO2 + 4 {H 1+} + 2 Ag', sortie)
+        self.assertIn('Demi-equation n°1', sortie)
+
+        self.assertIn('masse_molaire', espace)
+        self.assertAlmostEqual(
+            espace['masse_molaire'](espace['Molecule']('H2O')),
+            18.015,
+            delta=0.01
+        )
+        self.assertAlmostEqual(espace['pH'](0.01), 2, places=6)
+        self.assertGreater(espace['energie_nucleaire'](1.660538921e-27), 0)
+
+    def test_deduction_acido_basique(self):
+        """La deduction automatique des couples fonctionne dans le bundle."""
+        espace = {}
+        exec(
+            compile(mk_file_calculatrice.generate(), 'atomion.py', 'exec'),
+            espace
+        )
+        espace['params'].config(affichage='ascii')
+
+        reaction = espace['AcidoBasique']('{CN -}', '{H3O +}')
+        self.assertFalse(reaction.ambigue)
+        self.assertEqual(
+            str(reaction.equation),
+            '{H3O 1+} + {CN 1-} -> H2O + HCN'
+        )
+
+        ambigue = espace['AcidoBasique']('H2O', 'CH3OH')
+        self.assertTrue(ambigue.ambigue)
+        self.assertEqual(len(ambigue.equilibres_possibles), 2)
+
+    def test_deduction_oxydoreduction(self):
+        """Le calcul d'ON et la deduction redox fonctionnent dans le bundle."""
+        espace = {}
+        exec(
+            compile(mk_file_calculatrice.generate(), 'atomion.py', 'exec'),
+            espace
+        )
+        espace['params'].config(affichage='ascii')
+
+        self.assertEqual(
+            espace['nombre_oxydation']('{Cr2O7 2-}', 'Cr'), 6
+        )
+        reaction = espace['OxydoReduction']('{MnO4 -}', '{Fe 2+}')
+        self.assertEqual(
+            str(reaction.equation),
+            '5 {Fe 2+} + {MnO4 1-} + 8 {H 1+}'
+            ' -> 5 {Fe 3+} + {Mn 2+} + 4 H2O'
         )
 
     def test_notations_identiques_au_paquet(self):

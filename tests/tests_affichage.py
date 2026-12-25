@@ -64,6 +64,15 @@ class TestAffichageUnicode(unittest.TestCase):
             '3 Fe + Cr₂O₇²⁻ + 14 H⁺ -> 3 Fe²⁺ + 2 Cr³⁺ + 7 H₂O'
         )
 
+    def test_tableau_avancement(self):
+        reaction = Reaction(
+            equation = Equation('Al + O2 -> Al2O3'),
+            quantites_reactifs = {Atome('Al'): 1.6, Molecule('O2'): 1.3}
+        )
+        tableau = reaction.tableau_avancement()
+        self.assertIn('nᵢ(Al)', tableau)
+        self.assertIn('xₘₐₓ', tableau)
+
 
 class TestAffichageAscii(unittest.TestCase):
 
@@ -115,6 +124,16 @@ class TestAffichageAscii(unittest.TestCase):
             str(OxydoReduction(Ion('{Cr2O7 2-}'), Atome('Fe')).equation),
             '3 Fe + {Cr2O7 2-} + 14 {H 1+} -> 3 {Fe 2+} + 2 {Cr 3+} + 7 H2O'
         )
+
+    def test_tableau_avancement(self):
+        reaction = Reaction(
+            equation = Equation('Al + O2 -> Al2O3'),
+            quantites_reactifs = {Atome('Al'): 1.6, Molecule('O2'): 1.3}
+        )
+        tableau = reaction.tableau_avancement()
+        self.assertIn('ni(Al)', tableau)
+        self.assertIn('xmax', tableau)
+        self.assertIn('Reactif limitant', tableau)
 
 
 class TestConfigAffichage(unittest.TestCase):

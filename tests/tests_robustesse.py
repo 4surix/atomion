@@ -35,7 +35,7 @@ class TestCouples(unittest.TestCase):
     def test_get_produit_inconnu(self):
         self.assertRaises(
             exception.ValeurIncorrecte,
-            lambda: couples.get_produit(Atome('C'), 'oxydoreduction')
+            lambda: couples.get_produit(Atome('Si'), 'oxydoreduction')
         )
 
 
