@@ -502,10 +502,10 @@ class Equation:
 
             while True:
 
-                # Pour une demi-équation redox, 
+                # Pour une demi-équation redox,
                 #  les charges sont équilibrées par les électrons plus loin,
                 #  modifier les coefficients pour équilibrer les charges
-                #  ferait diverger les espèces présentes des deux côtés 
+                #  ferait diverger les espèces présentes des deux côtés
                 #  (ex. Fe²⁺ -> Fe³⁺).
                 if self.demi_equation == 'oxydoreduction':
                     break
@@ -719,6 +719,28 @@ class Equation:
         return self
 
 
+def _convertir_quantites(
+        quantites: Optional[Dict[Union[
+            objets.Atome, objets.Ion, objets.Molecule, str
+        ], Union[int, float]]]
+    ) -> Optional[Dict[Union[
+        objets.Atome, objets.Ion, objets.Molecule
+    ], Union[int, float]]]:
+    """Convertit les clés textuelles d'un dictionnaire de quantités."""
+    if not quantites:
+        return quantites
+
+    resultat = {}
+
+    for espece, quantite in quantites.items():
+        if isinstance(espece, str):
+            espece = utile.convertir_espece(espece)
+
+        resultat[espece] = quantite
+
+    return resultat
+
+
 def _formater_valeur(valeur: Union[int, float]) -> str:
     """Formate une quantité pour le tableau d'avancement.
 
@@ -744,9 +766,13 @@ class Reaction:
 
     def __init__(self,
             equation:Equation,
-            quantites_reactifs:Optional[Dict[Union[objets.Atome, objets.Ion, objets.Molecule], int]] = None,
+            quantites_reactifs:Optional[Dict[Union[
+                objets.Atome, objets.Ion, objets.Molecule, str
+            ], Union[int, float]]] = None,
             *,
-            quantites_produits:Optional[Dict[Union[objets.Atome, objets.Ion, objets.Molecule], int]] = None
+            quantites_produits:Optional[Dict[Union[
+                objets.Atome, objets.Ion, objets.Molecule, str
+            ], Union[int, float]]] = None
         ):
 
         if isinstance(equation, str):
@@ -759,6 +785,9 @@ class Reaction:
             raise exception.ValeurIncorrecte(
                 "L'équation doit être un objet de type 'Equation' ou du texte."
             )
+
+        quantites_reactifs = _convertir_quantites(quantites_reactifs)
+        quantites_produits = _convertir_quantites(quantites_produits)
 
         if quantites_produits:
 

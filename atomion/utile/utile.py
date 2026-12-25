@@ -523,6 +523,16 @@ def convertie_notation(
     ) -> Union[objets.Ion, objets.Molecule, objets.Atome]:
 
     if notation[0] == '{' and notation[-1] == '}':
+        interieur = notation[1:-1].strip()
+
+        # Une notation entre accolades sans charge explicite peut désigner
+        #  une molécule protonée neutre mal encadrée (ex. '{H3PO4}').
+        if len(interieur.split()) == 1 and 'H' in interieur:
+            try:
+                return objets.Molecule(interieur, verif_stable=False)
+            except (exception.ValeurIncorrecte, exception.Instable):
+                pass
+
         return objets.Ion(notation)
 
     else:

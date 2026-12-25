@@ -427,6 +427,131 @@ def _couple_ajouter_h(
     return _couple_construire(atomes, _couple_charge(espece) + 1)
 
 
+def deduire_conjugues_acides(
+        espece: Union[
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ]
+    ) -> List[Tuple[Union[
+        objets.Molecule,
+        objets.IonPolyAtomique,
+        objets.IonMonoAtomique,
+        objets.Atome
+    ], int]]:
+    """Retourne les conjugués acides successifs d'une espèce.
+
+    Chaque élément retourné est un couple `(produit, nombre_de_protons)`.
+    """
+    espece = utile.convertir_espece(espece)
+
+    if 'acide' not in roles_acide_base(espece):
+        return []
+
+    nombre_max = _couple_nombre_h_acides(espece)
+    atomes = _couple_atomes(espece)
+    charge = _couple_charge(espece)
+    resultats = []
+
+    for nombre_protons in range(1, nombre_max + 1):
+        atomes_produit = atomes[:]
+        retires = 0
+
+        while retires < nombre_protons:
+            indice = None
+
+            for index in range(len(atomes_produit) - 1, -1, -1):
+                if atomes_produit[index].symbole == 'H':
+                    indice = index
+                    break
+
+            if indice is None:
+                break
+
+            del atomes_produit[indice]
+            retires += 1
+
+        if retires < nombre_protons or not atomes_produit:
+            break
+
+        try:
+            produit = _couple_construire(
+                atomes_produit,
+                charge - nombre_protons
+            )
+        except exception.ValeurIncorrecte:
+            break
+
+        resultats.append((produit, nombre_protons))
+
+    return resultats
+
+
+def _couple_nombre_h_acides(
+        espece: Union[
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ]
+    ) -> int:
+    """Estime le nombre de protons acides échangeables d'une espèce."""
+    comptes = _couple_comptes(espece)
+    charge = _couple_charge(espece)
+    h = comptes.get('H', 0)
+
+    if h == 0:
+        return 0
+
+    if charge > 0:
+        return 1
+
+    c = comptes.get('C', 0)
+    o = comptes.get('O', 0)
+    p = comptes.get('P', 0)
+    s = comptes.get('S', 0)
+    n = comptes.get('N', 0)
+    halogenes = sum(
+        comptes.get(symbole, 0)
+        for symbole in ('F', 'Cl', 'Br', 'I')
+    )
+
+    if c > 0:
+        if o >= 4 and h >= 2:
+            return min(h, 2)
+        if c == 1 and o >= 3 and h >= 2:
+            return 2
+        if o >= 2:
+            return 1
+        return 1
+
+    if p > 0 and o >= 3:
+        if o >= 4:
+            return min(h, 3)
+        return min(h, 2)
+
+    if s > 0 and o >= 3:
+        return min(h, 2)
+
+    if n > 0 and o >= 2:
+        return 1
+
+    if halogenes > 0:
+        return 1
+
+    if o == 1 and h == 2:
+        return 1
+
+    if o > 0:
+        return min(h, 1)
+
+    if n > 0 or s > 0:
+        return 1
+
+    return 0
+
+
 def deduire_conjugue(
         espece: Union[
             objets.Molecule,
@@ -535,6 +660,19 @@ def _couple_rang_base(
             return 5
 
     return 4
+
+
+def rang_base(
+        espece: Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ]
+    ) -> int:
+    """Classe approximativement la force d'une base (5 fort, 4 faible)."""
+    return _couple_rang_base(espece)
 
 
 def score_acide(
@@ -664,10 +802,18 @@ def scenario_valide(
     else:
         return False
 
-    if _couple_comptes(reactif_acide).get('H', 0) < 1:
+    protons_echanges = (
+        _couple_comptes(reactif_acide).get('H', 0)
+        - _couple_comptes(produit_acide).get('H', 0)
+    )
+
+    if protons_echanges < 1:
         return False
 
-    if _couple_charge(produit_acide) != _couple_charge(reactif_acide) - 1:
+    if (
+        _couple_charge(produit_acide)
+        != _couple_charge(reactif_acide) - protons_echanges
+    ):
         return False
 
     if _couple_charge(produit_base) != _couple_charge(reactif_base) + 1:
@@ -823,7 +969,7 @@ def produits_oxydoreduction(
     Retourne tous les partenaires redox possibles d'une espèce.
 
     Les couples explicitement référencés restent prioritaires;
-     les états d'oxydation stables sont ajoutés ensuite 
+     les états d'oxydation stables sont ajoutés ensuite
      (notamment pour les espèces amphotères comme Fe²⁺).
     Sert à départager les scénarios dans `atomion.utile.oxydo_reduction.OxydoReduction`.
     """

@@ -79,6 +79,12 @@ ETATS_STABLES: Dict[str, Tuple[Tuple[int, str], ...]] = {
     'I': (
         (-1, '{I -}'),
         (0, 'I2')
+    ),
+    'C': (
+        (-4, 'CH4'),
+        (0, 'C'),
+        (2, 'CO'),
+        (4, 'CO2')
     )
 }
 
@@ -223,7 +229,7 @@ def bornes_oxydation(element: Union[str, objets.Atome]) -> Tuple[int, int]:
             or categorie == 'lanthanide'
             or categorie == 'actinide'
         ):
-            # Électrons des couches d et f : 
+            # Électrons des couches d et f :
             #  les couches internes non pleines (au-delà de 8 électrons)
             #  participent aux états d'oxydation.
             electrons_d = 0
@@ -376,7 +382,7 @@ def _regles_autres(
     """Détermine les ON connus des éléments autres que la cible.
 
     Retourne `(valeurs, inconnus)` où :
-     `valeurs` associe un symbole à son nombre d'oxydation 
+     `valeurs` associe un symbole à son nombre d'oxydation
      et `inconnus` liste les symboles non résolus.
     """
     valeurs: Dict[str, int] = {}
@@ -658,7 +664,7 @@ def role_oxydation(
             objets.IonPolyAtomique,
             objets.IonMonoAtomique,
             objets.Atome
-        ], 
+        ],
         element: Union[
             objets.Molecule,
             objets.IonPolyAtomique,
@@ -775,9 +781,9 @@ def deduire_conjugue_oxydo(
     ]]]:
     """Déduit les partenaires redox d'une espèce à partir de sa table d'états.
 
-    Retourne une liste de `(role, partenaire)` où `role` vaut 
-     'oxydant' (l'espèce peut être réduite) 
-     ou 'reducteur' (l'espèce peut être oxydée), 
+    Retourne une liste de `(role, partenaire)` où `role` vaut
+     'oxydant' (l'espèce peut être réduite)
+     ou 'reducteur' (l'espèce peut être oxydée),
      dans le même format que :func:`couples.get_produit`.
 
     Raises:

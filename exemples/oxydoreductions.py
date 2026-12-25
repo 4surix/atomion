@@ -45,6 +45,16 @@ assert oxydoR.equation == 'Fe + 2 Fe³⁺ -> 3 Fe²⁺'
 oxydoR = OxydoReduction(Molecule('Cl2'), Ion('{I -}'))
 assert oxydoR.equation == '2 I⁻ + Cl₂ -> I₂ + 2 Cl⁻'
 
+# Oxydation de l'ion oxalate par le permanganate (coefficients croisés)
+
+oxydoR = OxydoReduction(Ion('{MnO4 -}'), Ion('{C2O4 2-}'))
+assert (
+    oxydoR.equation
+    == '5 C₂O₄²⁻ + 2 MnO₄⁻ + 16 H⁺ -> 10 CO₂ + 2 Mn²⁺ + 8 H₂O'
+)
+assert nombre_oxydation(Ion('{C2O4 2-}'), 'C') == 3
+assert nombre_oxydation(Molecule('CO2'), 'C') == 4
+
 # Demi-equation deduite
 
 demi_equation = DemiEquation(Ion('{Fe 2+}'), Ion('{Fe 3+}'))

@@ -57,3 +57,12 @@ assert conjugue[0][1].notation_symbole(A=False, Z=False) == 'HCN'
 # Affichage detaille des etapes
 
 AcidoBasique('{C3H5O2 -}', '{H3O +}', afficher=True)
+
+# Polyacide, neutralisation complete par une base forte
+
+reaction = AcidoBasique('{H3PO4}', '{HO -}')
+assert reaction.equation == 'H₃PO₄ + 3 HO⁻ -> PO₄³⁻ + 3 H₂O'
+assert reaction.don == 'H₃PO₄ -> PO₄³⁻ + 3 H⁺'
+
+reaction = AcidoBasique('H2SO4', '{HO -}')
+assert reaction.equation == 'H₂SO₄ + 2 HO⁻ -> SO₄²⁻ + 2 H₂O'

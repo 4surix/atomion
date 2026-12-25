@@ -8,7 +8,7 @@
 
 from __future__ import annotations
 
-from typing import Union
+from typing import List, Tuple, Union
 
 from .. import couples, exception, objets
 from . import oxydo_etats, utile
@@ -267,7 +267,7 @@ def _fusionner_membres(
             objets.IonPolyAtomique,
             objets.IonMonoAtomique,
             objets.Atome
-        ]], 
+        ]],
         coefficients: List[int]
     ) -> Tuple[
         List[Union[
@@ -324,7 +324,7 @@ def _evaluer_scenario(
             objets.IonPolyAtomique,
             objets.IonMonoAtomique,
             objets.Atome
-        ],,
+        ],
         role_1: str,
         reactif_2: Union[
             objets.Molecule,
