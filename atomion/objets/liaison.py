@@ -34,8 +34,7 @@ class Liaison:
             *valeurs: Deux atomes (ou symboles) à lier.
         """
         self.atomes = [
-            utile.convertie_notation(element.strip()) if isinstance(element, str)
-            else element
+            utile.convertir_espece(element)
             for element in valeurs
         ]
 

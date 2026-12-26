@@ -27,3 +27,8 @@ assert equation.produits == [Atome('Cu'), Ion('{Al 3+}')]
 equation = DemiEquation('Cl2', '{Cl -}')
 equation.equilibrer()
 assert equation == 'Cl₂ + 2 e⁻ -> 2 Cl⁻'
+
+# Affichage des étapes d'équilibrage
+equation = Equation('H2 + O2 -> H2O')
+equation.equilibrer(afficher=True)
+assert equation == '2 H₂ + O₂ -> 2 H₂O'

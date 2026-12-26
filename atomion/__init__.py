@@ -24,7 +24,7 @@ Lien du github : https://github.com/4surix/atomion
 """
 
 
-__version__ = '1.8.0'
+__version__ = '1.9.0'
 
 
 from . import exception
@@ -32,7 +32,21 @@ from .objets import *
 from .utile import mol, params
 from .utile.acido_basique import AcidoBasique
 from .utile.equation import DemiEquation, Equation, Reaction
+from .utile.oxydo_etats import (
+    bornes_oxydation,
+    nombre_oxydation,
+    role_oxydation
+)
 from .utile.oxydo_reduction import OxydoReduction
+from .utile.physique import (
+    concentration_massique,
+    concentration_molaire,
+    energie_nucleaire,
+    masse_molaire,
+    pH,
+    pH_tampon,
+    quantite_matiere
+)
 
 __all__ = (
     'AcidoBasique',
@@ -56,8 +70,19 @@ __all__ = (
     # Objets
     'Quark',
     'Reaction',
+    'bornes_oxydation',
+    # Grandeurs physiques
+    'concentration_massique',
+    'concentration_molaire',
+    'energie_nucleaire',
     'exception',
+    'masse_molaire',
     'mol',
+    'nombre_oxydation',
+    'pH',
+    'pH_tampon',
     # Divers
     'params',
+    'quantite_matiere',
+    'role_oxydation',
 )

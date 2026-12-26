@@ -8,6 +8,8 @@
 
 from . import acido_basique as acido_basique
 from . import equation as equation
+from . import oxydo_etats as oxydo_etats
 from . import oxydo_reduction as oxydo_reduction
+from . import physique as physique
 from .utile import *
 from ..affichage import params as params

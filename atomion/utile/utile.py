@@ -10,7 +10,7 @@
 
 from __future__ import annotations
 
-from typing import Any, List, Union
+from typing import Any, Dict, List, Tuple, Union
 
 from .. import exception, irregularites, objets
 from ..affichage import (
@@ -26,7 +26,8 @@ if is_calculatrice:
     def mul(
         inicial: Any, *elements: Any
     ) -> Any:
-        """Multiplie plusieurs éléments entre eux (calculatrice uniquement).
+        """
+        Multiplie plusieurs éléments entre eux (calculatrice uniquement).
 
         Args:
             inicial: Objet initial.
@@ -54,6 +55,12 @@ Me = masse_electron
 Mp = masse_proton
 
 mol = 6.02214076*(10**23)
+
+# Constantes physiques
+c = 299792458.0
+Ke = 1e-14
+eV = 1.602176634e-19
+MeV = 1000000 * eV
 
 
 ### Fonctions
@@ -195,7 +202,6 @@ notations_couche = (
 
 def configuration_electronique(element:Union[objets.Atome, objets.Ion]) -> List[int]:
     """
-
     Génére la configuration électronique d'un atome/ion.
 
     ---------
@@ -244,7 +250,6 @@ def get_info(
         valeur:Union[str, int, objets.Ion, objets.Atome]
     ) -> None:
     """
-
     Récupére les informations d'un atome grâce à son nombre de proton
       ou son symbole.
 
@@ -341,7 +346,6 @@ def get_info(
 
 def get_value(item:str, obj:Union[objets.Atome, objets.Ion]) -> int:
     """
-
     Recupere une valeur d'un item.
 
     ---------
@@ -393,9 +397,142 @@ def get_masse(obj:Union[objets.Atome, objets.Ion]) -> float:
     )
 
 
-def convertie_notation(notation:str) -> Union[objets.Ion, objets.Molecule, objets.Atome]:
+def atomes_espece(
+        espece: Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ]
+    ) -> List[objets.Atome]:
+    """Retourne la liste des atomes d'une espèce (électrons ignorés).
+
+    Args:
+        espece: Atome, ion, molécule ou électron.
+
+    Returns:
+        Liste des atomes composant l'espèce.
+    """
+    if isinstance(espece, objets.Electron):
+        return []
+
+    if isinstance(espece, objets.Molecule):
+        return list(espece.atomes)
+
+    if isinstance(espece, objets.IonPolyAtomique):
+        return [objets.Atome(ion) for ion in espece.ions]
+
+    if isinstance(espece, objets.IonMonoAtomique):
+        return [objets.Atome(espece)]
+
+    if isinstance(espece, objets.Atome):
+        return [espece]
+
+    raise exception.ValeurIncorrecte(
+        "Impossible de déterminer les atomes de {} :"
+        " type d'espèce non pris en charge.".format(repr(espece))
+    )
+
+
+def analyse(
+        partie: List[Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome
+        ]]
+    ) -> List[Dict[str, int]]:
+    """Retourne le nombre de chaque élément dans une liste d'espèces.
+
+    Args:
+        partie: Liste d'espèces chimiques (Molecule, Atome ou Ion).
+
+    Returns:
+        Liste de dictionnaires {symbole: nombre} pour chaque espèce.
+    """
+    info = []
+
+    for element in partie:
+        nombre_atomes: Dict[str, int] = {}
+
+        for atome in atomes_espece(element):
+            symbole = atome.symbole
+            nombre_atomes[symbole] = nombre_atomes.get(symbole, 0) + 1
+
+        info.append(nombre_atomes)
+
+    return info
+
+
+def analyse_charges(
+        partie: List[Union[
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique
+        ]]
+    ) -> List[Tuple[int, Any, int]]:
+    """Retourne la charge de chaque espèce (les espèces neutres sont omises)."""
+    info = []
+
+    for index, element in enumerate(partie):
+        if isinstance(element, (objets.IonPolyAtomique, objets.IonMonoAtomique)):
+            if element.charge == '+':
+                charge = element.diff
+            elif element.charge == '-':
+                charge = - element.diff
+            else:
+                # Charge nulle (notée '?').
+                charge = 0
+
+            info.append((index, element, charge))
+
+    return info
+
+
+def charge_espece(
+        espece: Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome,
+            str
+        ]
+    ) -> int:
+    """Retourne la charge signée d'une espèce (0 pour les espèces neutres)."""
+    espece = convertir_espece(espece)
+    charges = analyse_charges([espece])
+
+    return charges[0][2] if charges else 0
+
+
+def notation_espece(espece: Union[
+        objets.Electron,
+        objets.Molecule,
+        objets.IonPolyAtomique,
+        objets.IonMonoAtomique,
+        objets.Atome
+    ]) -> str:
+    """Retourne la notation chimique d'une espèce sans A ni Z."""
+    return espece.notation_symbole(A=False, Z=False)
+
+
+def convertie_notation(
+        notation:str
+    ) -> Union[objets.Ion, objets.Molecule, objets.Atome]:
 
     if notation[0] == '{' and notation[-1] == '}':
+        interieur = notation[1:-1].strip()
+
+        # Une notation entre accolades sans charge explicite peut désigner
+        #  une molécule protonée neutre mal encadrée (ex. '{H3PO4}').
+        if len(interieur.split()) == 1 and 'H' in interieur:
+            try:
+                return objets.Molecule(interieur, verif_stable=False)
+            except (exception.ValeurIncorrecte, exception.Instable):
+                pass
+
         return objets.Ion(notation)
 
     else:
@@ -404,8 +541,31 @@ def convertie_notation(notation:str) -> Union[objets.Ion, objets.Molecule, objet
             return objets.Atome(notation)
 
 
+def convertir_espece(
+        espece: Union[
+            objets.Electron,
+            objets.Molecule,
+            objets.IonPolyAtomique,
+            objets.IonMonoAtomique,
+            objets.Atome,
+            str
+        ]
+    ) -> Union[
+        objets.Electron,
+        objets.Molecule,
+        objets.IonPolyAtomique,
+        objets.IonMonoAtomique,
+        objets.Atome
+    ]:
+    """Convertit une notation textuelle en espèce, sinon retourne l'objet."""
+    if isinstance(espece, str):
+        return convertie_notation(espece.strip())
+    return espece
+
+
 def convertie_notation_vers(
-        type_obj:str, data:str
+        type_obj:str,
+        data:str
     ) -> List[Union[objets.Ion, objets.Atome]]:
     """
     Transforme un str en list d'atomes
@@ -541,8 +701,9 @@ def verif_espece_stable(elements:List[Union[objets.Atome, objets.Ion]]) -> bool:
     -------
     Limites
 
-    Il s'agit d'une approximation : certaines espèces réelles peuvent être
-    rejetées, et inversement (voir `tests/tests_objets.py`).
+    Il s'agit d'une approximation :
+     certaines espèces réelles peuvent être rejetées,
+     et inversement (voir `tests/tests_objets.py`).
     """
 
     charges = sorted(

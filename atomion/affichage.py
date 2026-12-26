@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from . import exception
 
-from typing import Any
+from typing import Any, List
 
 
 ### Verif si calculatrice
@@ -129,6 +129,26 @@ class Profil:
         """Texte des descriptions (accents retires si necessaire)."""
         raise NotImplementedError
 
+    def indice_initial(self) -> str:
+        """Symbole d'indice initial (`ᵢ` ou `i`) des tableaux d'avancement."""
+        raise NotImplementedError
+
+    def indice_max(self) -> str:
+        """Symbole d'avancement maximal (`ₘₐₓ` ou `max`)."""
+        raise NotImplementedError
+
+    def tableau_cellule(self, texte: str, largeur: int) -> str:
+        """Formate une cellule de tableau de largeur fixe, alignee a gauche."""
+        raise NotImplementedError
+
+    def tableau_ligne(self, cellules: List[str], largeurs: List[int]) -> str:
+        """Assemble une ligne de tableau encadree par des barres verticales."""
+        raise NotImplementedError
+
+    def tableau_separateur(self, largeurs: List[int]) -> str:
+        """Assemble une ligne de separation horizontale de tableau."""
+        raise NotImplementedError
+
 
 class ProfilUnicode(Profil):
     """Profil d'affichage Unicode (caractères spéciaux exposants/indices)."""
@@ -163,6 +183,31 @@ class ProfilUnicode(Profil):
     def sans_accents(self, texte: str) -> str:
         """Retourne le texte inchangé (Unicode conserve les accents)."""
         return texte
+
+    def indice_initial(self) -> str:
+        """Symbole d'indice initial Unicode."""
+        return 'ᵢ'
+
+    def indice_max(self) -> str:
+        """Symbole d'avancement maximal Unicode."""
+        return 'ₘₐₓ'
+
+    def tableau_cellule(self, texte: str, largeur: int) -> str:
+        """Formate une cellule de tableau Unicode, alignée à gauche."""
+        return ' ' + texte + ' ' * (largeur - 1 - len(texte))
+
+    def tableau_ligne(self, cellules: List[str], largeurs: List[int]) -> str:
+        """Assemble une ligne de tableau Unicode."""
+        return '|' + '|'.join(
+            self.tableau_cellule(texte, largeur)
+            for texte, largeur in zip(cellules, largeurs)
+        ) + '|'
+
+    def tableau_separateur(self, largeurs: List[int]) -> str:
+        """Assemble une ligne de séparation de tableau Unicode."""
+        return '|' + '|'.join(
+            '-' * largeur for largeur in largeurs
+        ) + '|'
 
 
 class ProfilAscii(Profil):
@@ -205,7 +250,48 @@ class ProfilAscii(Profil):
 
     def sans_accents(self, texte: str) -> str:
         """Supprime les accents d'un texte pour l'affichage ASCII."""
-        return texte.replace('è', 'e').replace('é', 'e')
+        remplacements = (
+            ('À', 'A'), ('Â', 'A'), ('Ä', 'A'),
+            ('É', 'E'), ('È', 'E'), ('Ê', 'E'), ('Ë', 'E'),
+            ('Î', 'I'), ('Ï', 'I'),
+            ('Ô', 'O'), ('Ö', 'O'),
+            ('Ù', 'U'), ('Û', 'U'), ('Ü', 'U'),
+            ('Ç', 'C'),
+            ('à', 'a'), ('â', 'a'), ('ä', 'a'),
+            ('é', 'e'), ('è', 'e'), ('ê', 'e'), ('ë', 'e'),
+            ('î', 'i'), ('ï', 'i'),
+            ('ô', 'o'), ('ö', 'o'),
+            ('ù', 'u'), ('û', 'u'), ('ü', 'u'),
+            ('ç', 'c')
+        )
+        for accent, sans_accent in remplacements:
+            texte = texte.replace(accent, sans_accent)
+        return texte
+
+    def indice_initial(self) -> str:
+        """Symbole d'indice initial ASCII."""
+        return 'i'
+
+    def indice_max(self) -> str:
+        """Symbole d'avancement maximal ASCII."""
+        return 'max'
+
+    def tableau_cellule(self, texte: str, largeur: int) -> str:
+        """Formate une cellule de tableau ASCII, alignée à gauche."""
+        return ' ' + texte + ' ' * (largeur - 1 - len(texte))
+
+    def tableau_ligne(self, cellules: List[str], largeurs: List[int]) -> str:
+        """Assemble une ligne de tableau ASCII."""
+        return '|' + '|'.join(
+            self.tableau_cellule(texte, largeur)
+            for texte, largeur in zip(cellules, largeurs)
+        ) + '|'
+
+    def tableau_separateur(self, largeurs: List[int]) -> str:
+        """Assemble une ligne de séparation de tableau ASCII."""
+        return '|' + '|'.join(
+            '-' * largeur for largeur in largeurs
+        ) + '|'
 
 
 class Affichage:

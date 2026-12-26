@@ -61,7 +61,13 @@ if not utile.params.calculatrice:
             try: return IonMonoAtomique(*args, **kwargs)
             except (exception.ValeurIncorrecte, exception.Instable) as exc_IMA:
                 try: return IonPolyAtomique(*args, **kwargs)
-                except (exception.ValeurIncorrecte, exception.Instable):
+                except (exception.ValeurIncorrecte, exception.Instable) as exc_IPA:
+                    if (
+                        args
+                        and isinstance(args[0], str)
+                        and args[0].strip().startswith('{')
+                    ):
+                        raise exc_IPA from None
                     raise exc_IMA from None
 
 
@@ -326,8 +332,20 @@ class IonPolyAtomique(Ion):
             charge:Optional[int] = None
         ) -> None:
 
+        notation_initiale = valeur.strip() if isinstance(valeur, str) else None
+
         if isinstance(valeur, str):
             valeur, charge = decode_notation(valeur, charge)
+
+            if (
+                notation_initiale.startswith('{')
+                and notation_initiale.endswith('}')
+                and charge is None
+            ):
+                raise exception.ValeurIncorrecte(
+                    "Un ion polyatomique doit préciser sa charge,"
+                    " par exemple '{CO3 2-}'."
+                )
 
         self.ions = (
             valeur if isinstance(valeur, list)
@@ -521,5 +539,11 @@ if utile.params.calculatrice:
         try: return IonMonoAtomique(*args, **kwargs)
         except (exception.ValeurIncorrecte, exception.Instable) as exc_IMA:
             try: return IonPolyAtomique(*args, **kwargs)
-            except (exception.ValeurIncorrecte, exception.Instable):
+            except (exception.ValeurIncorrecte, exception.Instable) as exc_IPA:
+                if (
+                    args
+                    and isinstance(args[0], str)
+                    and args[0].strip().startswith('{')
+                ):
+                    raise exc_IPA from None
                 raise exc_IMA from None
