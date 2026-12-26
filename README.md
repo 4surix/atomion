@@ -187,7 +187,6 @@ print(equation)  # 2 H₂ + O₂ -> 2 H₂O
 - [ ] **Assistant interactif calculatrice** : menu guidé (`atomion.menu` / `assistant()`) pour utiliser la bibliothèque sans connaître la syntaxe par cœur.
 - [ ] **Internationalisation (i18n)** : code et documentation en anglais. Traductions françaises disponibles pour l'affichage, la documentation et l'usage utilisateur, mais le code fonctionne indépendamment de leur existence.
 
-
 ## Installation
 
 ### Prérequis
