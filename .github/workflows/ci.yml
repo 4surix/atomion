@@ -95,10 +95,12 @@ jobs:
     runs-on: ubuntu-22.04
     permissions:
       contents: read
+
     env:
       MP_VERSION: v1.9.4
-      MP_COMMIT: 6280d8f28857d318d9f8c6687f00ef23e7d55a07
+      MP_COMMIT: 421b84af9968e582f324899934f52b3df60381ee
       MP_DIR: mp-1.9.4
+
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -119,8 +121,9 @@ jobs:
         run: |
           git init "$MP_DIR"
           git -C "$MP_DIR" remote add origin https://github.com/micropython/micropython
-          git -C "$MP_DIR" fetch --depth 1 origin "$MP_COMMIT"
-          git -C "$MP_DIR" checkout FETCH_HEAD
+          git -C "$MP_DIR" fetch --depth 1 origin "refs/tags/${MP_VERSION}"
+          git -C "$MP_DIR" checkout --detach FETCH_HEAD
+          test "$(git -C "$MP_DIR" rev-parse HEAD)" = "$MP_COMMIT"
           make -C "$MP_DIR/mpy-cross" CFLAGS_EXTRA="-Wno-error -Wno-implicit-function-declaration"
           make -C "$MP_DIR/ports/unix" -j"$(nproc)" \
             CFLAGS_EXTRA="-Wno-error -Wno-implicit-function-declaration" \
