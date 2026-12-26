@@ -3,7 +3,6 @@ include README.md
 include CHANGELOG.md
 include pyproject.toml
 
-include mk_file_calculatrice.py
 recursive-include exemples *.py
 
 recursive-exclude * __pycache__

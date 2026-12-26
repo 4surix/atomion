@@ -5,6 +5,7 @@ on:
     branches: [master]
   pull_request:
     branches: [master]
+  workflow_call:
 
 permissions: {}
 
@@ -52,6 +53,14 @@ jobs:
 
       - name: Tests (unittest)
         run: python -m unittest discover -v -s tests
+
+      - name: Exemples
+        run: |
+          set -e
+          for fichier in exemples/*.py; do
+            echo "Exécution de $fichier"
+            python "$fichier"
+          done
 
       - name: Couverture
         run: |

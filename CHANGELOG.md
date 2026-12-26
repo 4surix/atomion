@@ -4,6 +4,35 @@ Toutes les modifications notables de ce projet sont documentées dans ce fichier
 
 Le format s'inspire de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) et ce projet adhère au [versionnage sémantique](https://semver.org/lang/fr/).
 
+## [1.9.0] - 2026-12-26
+
+### Ajouté
+
+- Tableau d’avancement complet via `Reaction.tableau_avancement(x=None)`, avec états initial, intermédiaire et final, prise en charge des profils Unicode/ASCII et calcul de `x_max()`.
+- Calcul fiable des réactifs limitants dans `Reaction.reactifs_limitants()` à partir des rapports quantité/coefficient.
+- Mode pédagogique pas-à-pas : `Equation.equilibrer(afficher=False, enregistrer=False)` enregistre les étapes dans `Equation.etapes`, avec propagation de `afficher=False` à `AcidoBasique` et `OxydoReduction`.
+- Module `atomion/utile/physique.py` avec `masse_molaire`, `quantite_matiere`, `concentration_massique`, `concentration_molaire`, `pH`, `pH_tampon` et `energie_nucleaire`.
+- Constantes physiques `c`, `Ke`, `eV` et `MeV` dans `atomion/utile/utile.py`.
+- Déduction automatique des couples acide/base : rôles acide/base, espèces spectatrices, conjugué acide/base et sélection des scénarios par échelle de `pKa`.
+- Déduction automatique des couples d’oxydo-réduction : `nombre_oxydation`, `bornes_oxydation`, `role_oxydation`, table des états d’oxydation stables et sélection des scénarios par règle du gamma (`E°`).
+- Équilibrage redox avec fusion des espèces identiques, annulation des espèces spectatrices et gestion des électrons échangés.
+- Nouvelles fonctions utilitaires `atomes_espece`, `analyse`, `analyse_charges`, `charge_espece`, `notation_espece` et `convertir_espece`.
+
+### Modifié
+
+- `atomion/affichage.py` : ajout des primitives de formatage des tableaux d’avancement et extension de la suppression des accents pour le profil ASCII.
+- `atomion/couples.py` : détection des couples acide/base et redox, validation des scénarios, scores et produits connus.
+- `atomion/utile/equation.py` : validation renforcée des équations, collecte des étapes d’équilibrage et ajout de `Reaction.x_max()` et `Reaction.tableau_avancement()`.
+- `atomion/utile/acido_basique.py` et `atomion/utile/oxydo_reduction.py` : sélection parmi plusieurs scénarios de couples et prise en charge de l’affichage détaillé.
+- `atomion/utile/oxydo_etats.py` : nouveau module de calcul des nombres d’oxydation et de déduction des conjugués redox.
+- `atomion/objets/liaison.py` : normalisation des espèces via `convertir_espece`.
+- `atomion/objets/ion.py` : charge explicite désormais obligatoire pour un ion polyatomique en notation `{...}` + remontée de l'erreur la plus pertinente.
+
+### Corrigé
+
+- Messages d’erreur français explicites pour les équations mal formées, les bilans de charges impossibles, les réactifs de même rôle, les couples inconnus et les quantités invalides dans `Reaction`.
+- Correction des cas ambigus de réactions acido-basiques et redox par sélection des scénarios thermodynamiquement cohérents.
+
 ## [1.8.0] - 2026-11-15
 
 ### Ajouté
